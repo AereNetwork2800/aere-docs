@@ -13,7 +13,7 @@ Never claim the aggregation proof works end to end.
 ## What was found (grounding)
 
 - OFFICIAL RFC 8391 XMSS-SHA2_10_256 known-answer vector already committed at
-  `aerenew/contracts/test/fixtures/xmss-sha2_10_256-kat.json`
+  `aere-contracts/test/fixtures/xmss-sha2_10_256-kat.json`
   (github.com/XMSS/xmss-reference, oid=1, idx=512, msg=0x25, pubRoot 0x9d898033...c3483).
 - Deployed on-chain XMSS verifier + independent JS oracle:
   `contracts/contracts/pqc/AereXmssVerifier.sol`, `contracts/test/xmssVerifier.test.js`.
@@ -36,15 +36,15 @@ Dir: `aerenew/pqc-fork/pq-finality-circuit/`
 - `xmss-verify-core/` Rust crate, ZERO external deps, `no_std`, allocation-free,
   float-free, hash-only, deterministic (models the aggregation guest's per-validator
   inner logic):
-  - `src/sha256.rs` dependency-free SHA-256 (FIPS 180-4). Note: production SP1 guest
+  - `aere-research/pq-finality-circuit/xmss-verify-core/src/sha256.rs` dependency-free SHA-256 (FIPS 180-4). Note: production SP1 guest
     swaps in the SP1-patched `sha2` precompile; identical bytes.
-  - `src/xmss.rs` RFC 8391 XMSS-SHA2_10_256 verify core: chain_lengths, WOTS_PKFromSig,
+  - `aere-research/pq-finality-circuit/xmss-verify-core/src/xmss.rs` RFC 8391 XMSS-SHA2_10_256 verify core: chain_lengths, WOTS_PKFromSig,
     L-tree, compute_root, xmss_recover_root, xmss_verify. Byte-for-byte model of the
     on-chain AereXmssVerifier.sol / JS oracle.
-  - `src/vectors.rs` official vector, GENERATED from the committed KAT (provenance,
+  - `aere-research/pq-finality-circuit/xmss-verify-core/src/vectors.rs` official vector, GENERATED from the committed KAT (provenance,
     no hand transcription).
-  - `tests/kat.rs` known-answer validation.
-- `scripts/gen_vectors.mjs` regenerates vectors.rs from the committed JSON.
+  - `aere-research/pq-finality-circuit/xmss-verify-core/tests/kat.rs` known-answer validation.
+- `aere-research/pq-finality-circuit/scripts/gen_vectors.mjs` regenerates vectors.rs from the committed JSON.
 - `README.md`.
 
 ## REAL vector-test result (run, not asserted from memory)

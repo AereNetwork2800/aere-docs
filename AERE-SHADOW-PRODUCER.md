@@ -4,7 +4,7 @@ Technical specification. Chain 2800 (Aere Network mainnet).
 
 Grounding and consistency: this document describes a live compliance monitor that
 generalizes the offline determinism proofs already in the repository. It is
-consistent by construction with `aerenew/parallel-executor/README.md` (the
+consistent by construction with `aere-research/parallel-executor/README.md` (the
 Block-STM correctness guarantee), `aerenew/parallel/combined-fork-binary/VALIDATION_REPORT.md`
 (the forked-Besu commit path, 253 real blocks re-imported with zero state-root
 mismatch), and `aerenew/docs/AERE-CROSS-CLIENT-DETERMINISM.md` (two independent

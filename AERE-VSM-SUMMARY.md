@@ -1,12 +1,12 @@
-# Spec 12: Aere VSM (Verifiable Semantic Memory) — DONE
+# Spec 12: Aere VSM (Verifiable Semantic Memory), DONE
 
 On-chain attestation for an AI agent's vector-store memory: clear owner, verifiable
 append-only history, PQC-authenticated commits, and paid attested retrieval on the AERE402 rail.
 
 ## Deliverables (all real, tested)
 
-1. Contract: `aerenew/contracts/contracts/agentic/AereVectorStore.sol` (solc 0.8.23, new file, no deployed contract modified)
-2. Test: `aerenew/contracts/test/aere-vector-store.test.js` — 8 passing
+1. Contract: `aere-contracts/contracts/agentic/AereVectorStore.sol` (solc 0.8.23, new file, no deployed contract modified)
+2. Test: `aere-contracts/test/aere-vector-store.test.js`, 8 passing
 3. Doc: `aerenew/docs/AERE-VSM.md`
 
 ## Contract surface
@@ -52,9 +52,9 @@ separately vs LIVE mainnet precompile by AerePQCAttestation path.
 ## Honesty flags
 
 - [VERIFY]: on-chain commit registry, PQC-authenticated commits (0x0AE1), retrieval attestation,
-  inclusion proofs, AERE402 paid-query gate — built + tested.
+  inclusion proofs, AERE402 paid-query gate, built + tested.
 - [MEASURE]: embedding model, vector similarity search / index, raw vector data, and semantic
-  quality/relevance — all OFF-CHAIN. On-chain attestation proves PROVENANCE + OWNERSHIP + that a
+  quality/relevance, all OFF-CHAIN. On-chain attestation proves PROVENANCE + OWNERSHIP + that a
   retrieval named a committed version, NOT semantic quality/relevance.
 - Scope boundary preserved: PQC-authenticated memory commits do NOT make consensus post-quantum
   (blocks still Besu QBFT + classical ECDSA). No new token (AERE402 uses existing rails).

@@ -1,8 +1,8 @@
-# Spec 9: Aere entropy honesty fix — real drand BLS verification
+# Spec 9: Aere entropy honesty fix, real drand BLS verification
 
 ## The gap (what was dishonest)
 
-`aerenew/contracts/contracts/oracle/AereRandomnessBeacon.sol` (live-deployed at
+`aere-contracts/contracts/oracle/AereRandomnessBeacon.sol` (live-deployed at
 `0x25b6317efD8C7d425210F56Ee1E204852CD8213C`) shipped with a placeholder
 verifier:
 
@@ -22,8 +22,8 @@ canonical randomness (`SHA-256(signature)`).
 
 New files (the live beacon was NOT modified):
 
-- `aerenew/contracts/contracts/oracle/AereRandomnessBeaconV2.sol`
-  - `library AereDrandQuicknetBLS` — real BLS12-381 verification on EIP-2537:
+- `aere-contracts/contracts/oracle/AereRandomnessBeaconV2.sol`
+  - `library AereDrandQuicknetBLS`, real BLS12-381 verification on EIP-2537:
     - `messageForRound` = `SHA-256(round as 8-byte big-endian)` (quicknet is UNCHAINED)
     - `hashToField` = RFC 9380 `expand_message_xmd` (SHA-256, len 128) + reduce
       mod p via MODEXP. Uses only SHA-256 (0x02) + MODEXP (0x05), so it runs on
@@ -35,10 +35,10 @@ New files (the live beacon was NOT modified):
       (p ≡ 3 mod 4, sqrt = a^((p+1)/4)); consumes drand's exact 48-byte sig.
     - `verifyRoundCompressed` = pairing check `e(H(m),pk) * e(sig,-G2) == 1` via
       `BLS12_PAIRING_CHECK` (0x0f).
-  - `contract AereRandomnessBeaconV2` — `submitRound` ALWAYS verifies (no phase
+  - `contract AereRandomnessBeaconV2`, `submitRound` ALWAYS verifies (no phase
     flag, no admin off-switch); stores canonical `SHA-256(signature)` randomness.
-- `aerenew/contracts/test/AereRandomnessBeaconV2.test.js` — real drand vectors.
-- `aerenew/contracts/hardhat.config.prague.js` — pins the local `hardhat`
+- `aere-contracts/test/AereRandomnessBeaconV2.test.js`, real drand vectors.
+- `aerenew/contracts/hardhat.config.prague.js`, pins the local `hardhat`
   network to the `prague` hardfork so EIP-2537 is available for the full test.
 
 **Fail-closed everywhere:** any wrong-length input, absent precompile (empty

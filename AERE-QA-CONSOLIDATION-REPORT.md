@@ -65,6 +65,16 @@ Note on the 1 pending (file 6): it is the deliberately-skipped "without EIP-2537
 
 Grepped across the new AERE-*.md docs in aerenew/docs/. Findings against each invariant:
 
+**SCOPE LIMIT, and it matters. This check covered DOCUMENTATION ONLY.** It did not cover Solidity
+sources, tests or comments in the `aere-contracts` repository. Read every "No contradiction" below
+as "no contradiction among the documents grepped", not as a statement about the published set as a
+whole. A separate review on 2026-07-20 checked the contract sources against these same invariants
+and **did** find contradictions there, including a burn described as a cut of transaction fees in
+`AereFeeBurnVault.sol` and a testnet-only precompile described as working on mainnet in
+`AereMLKEM768.sol`. Those contract defects were corrected on 2026-07-20; they were real, and this
+report's original wording read as though it had ruled them out when it had never looked at those
+files. The scope was always documentation; saying so explicitly is the correction.
+
 1. Burn = 37.5% of the validator reward, cap 50%, NOT a base-fee burn.
    CONSISTENT. Every doc that mentions the burn describes it as a cut of the validator coinbase block reward, `burnBps` default 3750 (37.5%), hard-capped at `MAX_BURN_BPS = 5000` (50%), applied above consensus by `AereCoinbaseSplitterV2`, explicitly not an EIP-1559 protocol base-fee burn. See AERE-ENGINEERING-SECURITY-SPEC.md:205-217, AERE-PROTOCOL-SPECIFICATION.md:497-540, AERE-EIP-COMPATIBILITY-MATRIX.md:109, AERE-AIP-PROCESS-AND-INDEX.md:110/137, AERE-CERTORA-FORMAL-VERIFICATION.md:170/187-188. No contradiction. (Several docs carry an honest `[VERIFY]` marker asking that EIP-1559 base-fee DISPOSAL be stated precisely; that is an open verification item, and it is careful to keep disposal distinct from the validator-reward-cut burn, so it does not contradict the invariant.)
 
@@ -80,7 +90,7 @@ Grepped across the new AERE-*.md docs in aerenew/docs/. Findings against each in
 5. 273k TPS labeled a ceiling, never a live/measured rate.
    CONSISTENT. AERE-BENCHMARK-REPORT.md:42/49/55/61/81/372 repeatedly calls it an "architectural ceiling / design maximum / theoretical maximum," explicitly states "There is no testnet measurement that validates 273,000 TPS for L1," and separates it from the Block-STM harness figure (~247k-270k at gas=80, called a coincidence not a validation). AERE-REPRODUCIBLE-BUILDS.md:244 states "273,000 TPS is a synthetic design ceiling, not a measured mainnet number." No doc presents it as a live or measured rate. No contradiction.
 
-CONSISTENCY VERDICT: No contradictions found on any of the five invariants. (The docs contain a number of honest `[VERIFY]` / `[MEASURE]` markers flagging open verification items, e.g. EIP-1559 base-fee disposal, EIP-7939 CLZ activation height, EOF-off confirmation. These are self-disclosed open items, not internal contradictions.)
+CONSISTENCY VERDICT: No contradictions found on any of the five invariants **among the documentation files grepped**. This verdict does not extend to contract sources, which were outside this check's scope and which were separately found on 2026-07-20 to contradict invariants 1 and 2 (now corrected). See the scope limit at the top of this part. (The docs contain a number of honest `[VERIFY]` / `[MEASURE]` markers flagging open verification items, e.g. EIP-1559 base-fee disposal, EIP-7939 CLZ activation height, EOF-off confirmation. These are self-disclosed open items, not internal contradictions.)
 
 ---
 

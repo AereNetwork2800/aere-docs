@@ -1,5 +1,17 @@
 # Aere Network: ERC-8004 and x402/AP2 Conformance
 
+> **SUPERSEDED ON CONFORMANCE CLAIMS, 2026-07-20.**
+> This document describes a SEMANTIC MODEL of ERC-8004, not the standard's actual interface, and it
+> was never tested against the deployed contracts. A live read-only conformance suite run on
+> 2026-07-20 against chain 2800 measured **8 of 41 items passing: 0 of 28 ERC-8004 items, 0 of 3 x402
+> items, 8 of 9 post-quantum items.** The word "conformance" in this document's title is not earned.
+> Read `AERE-ERC8004-X402-CONFORMANCE-RESULT-2026-07-20.md` for the measured result and
+> `aerenew/contracts/test/erc8004-x402-conformance.live.test.js` for the suite.
+> Two specific corrections to what follows: ERC-8004 REQUIRES the Identity Registry to be an ERC-721
+> with URIStorage, which Aere's adapter is not; and the "18 passing" test below asserts against a
+> `MockPQCPrecompile` installed via `hardhat_setCode`, not against the live precompiles.
+> The architecture description below remains accurate and is kept for that reason.
+
 Status: adapters built and tested. The live deployed agent contracts are unchanged. Adoption of these
 standards by the wider agent ecosystem is external to Aere and is not something Aere controls.
 
@@ -35,7 +47,7 @@ New directory `aerenew/contracts/contracts/erc8004/`:
 | `AereValidationRegistry8004.sol` | ERC-8004 Validation registry with POST-QUANTUM proofs (the differentiator). |
 | `AereAP2MandateVerifier.sol` | x402/AP2 payment mandate verifier with a Falcon-512 (PQC) mandate signature. |
 
-Test: `aerenew/contracts/test/erc8004-adapters.test.js` (18 passing, see "Test result" below).
+Test: `aere-contracts/test/erc8004-adapters.test.js` (18 passing, see "Test result" below).
 
 The adapters take the live contract addresses in their constructors and wrap them. They never redeploy
 or modify the underlying deployed primitives.
@@ -189,7 +201,7 @@ field set and encoding with the final specs before claiming wire level conforman
 Command, run from `aerenew/contracts`:
 
 ```
-npx hardhat test test/erc8004-adapters.test.js
+npx hardhat test aere-contracts/test/erc8004-adapters.test.js
 ```
 
 Result: 18 passing.

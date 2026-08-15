@@ -13,7 +13,7 @@ contracts under `aerenew/contracts/contracts/compliance/` and does not modify an
 ## Honest status (read this first)
 
 - CONTRACTS: built and tested. Three new Solidity 0.8.23 contracts, 12 passing Hardhat tests
-  (`test/aere-pq-screen.test.js`), verified against the repo's MockPQCPrecompile at 0x0AE1 exactly as
+  (`aere-contracts/test/aere-pq-screen.test.js`), verified against the repo's MockPQCPrecompile at 0x0AE1 exactly as
   the erc8004 and PQC test suites do.
 - POST-QUANTUM SIGNATURE PATH: real. Issuer attestations are Falcon-512 signatures verified on-chain
   through the live AerePQCKeyRegistry, which routes to precompile 0x0AE1 (live on chain 2800,
@@ -179,14 +179,14 @@ get elsewhere, and it is the reason this passport exists.
 
 ## Files
 
-- `aerenew/contracts/contracts/compliance/AereTrustRegistry.sol`
-- `aerenew/contracts/contracts/compliance/AereVerifiableCredential.sol`
-- `aerenew/contracts/contracts/compliance/AereBitstringStatusList.sol`
-- `aerenew/contracts/test/aere-pq-screen.test.js` (12 passing tests)
+- `aere-contracts/contracts/compliance/AereTrustRegistry.sol`
+- `aere-contracts/contracts/compliance/AereVerifiableCredential.sol`
+- `aere-contracts/contracts/compliance/AereBitstringStatusList.sol`
+- `aere-contracts/test/aere-pq-screen.test.js` (12 passing tests)
 
 ## Test result
 
-`npx hardhat test test/aere-pq-screen.test.js` from `aerenew/contracts`: 12 passing. Covers
+`npx hardhat test aere-contracts/test/aere-pq-screen.test.js` from `aerenew/contracts`: 12 passing. Covers
 accreditation lifecycle (append-only history, terminal revocation, fail-closed accreditation),
 credential issue and verify with a Falcon-512 signature via the 0x0AE1 mock, revocation via the
 Bitstring Status List flipping verification to false, a non-accredited (wrong-scope) issuer being

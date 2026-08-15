@@ -143,7 +143,7 @@ The certificate reads the chain; it does not change how the chain is produced.
   be armed WITHOUT a re-genesis via a contract-anchored fork activation; the certificate needs even
   less, because it never gates a block).
 - Separation of concerns. The blocking hybrid ECDSA-plus-Falcon consensus path (formally proven
-  no-worse-than-ECDSA in `aerenew/formal-consensus/falcon_hybrid_dualquorum_smt.py`, with in-place
+  no-worse-than-ECDSA in `aere-research/formal-consensus/falcon_hybrid_dualquorum_smt.py`, with in-place
   activation proven in the PQ-INPLACE-ACTIVATION work) makes CONSENSUS itself refuse a block
   without a post-quantum quorum. The certificate is the READ side: it lets external parties verify
   a post-quantum finality quorum without waiting for, or depending on, the consensus flip. The two
@@ -276,7 +276,7 @@ for the [MEASURE] circuit once it is real.
   client this certificate is the post-quantum counterpart to).
 - Registry pattern: `contracts/contracts/pqc/AerePQCKeyRegistry.sol`,
   `contracts/contracts/validators/AereValidatorManifest.sol`.
-- Consensus-side backing: `aerenew/formal-consensus/falcon_hybrid_dualquorum_smt.py`
+- Consensus-side backing: `aere-research/formal-consensus/falcon_hybrid_dualquorum_smt.py`
   (hybrid dual-quorum proven no-worse-than-ECDSA), the PQ-CONSENSUS-STEP2 and
   PQ-INPLACE-ACTIVATION work (blocking hybrid consensus with in-place, no-re-genesis activation).
 - Quantum scope boundary: `aerenew/docs/AERE-ENGINEERING-SECURITY-SPEC.md` (signatures and

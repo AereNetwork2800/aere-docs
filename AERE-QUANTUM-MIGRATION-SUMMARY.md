@@ -6,7 +6,7 @@ account, plus a design doc covering both that and network key rotation (gated).
 
 ## Deliverables
 
-1. Contract: `aerenew/contracts/contracts/pqc/AereAccountMigrator.sol` (solc 0.8.23,
+1. Contract: `aere-contracts/contracts/pqc/AereAccountMigrator.sol` (solc 0.8.23,
    OZ SafeERC20 + ReentrancyGuard). New file; deployed contracts untouched.
    - `migrate(destination, tokens[], amounts[], moveNative)`: atomic sweep of ERC-20
      balances + optional native AERE from caller (old EOA) to a destination PQC
@@ -26,7 +26,7 @@ account, plus a design doc covering both that and network key rotation (gated).
      transfer reverts the WHOLE tx (SafeERC20). Emits Migrated(old, new, tokens,
      amounts, nativeAmount).
 
-2. Test: `aerenew/contracts/test/account-migrator.test.js`. RAN it:
+2. Test: `aere-contracts/test/account-migrator.test.js`. RAN it:
    `npx hardhat test test/account-migrator.test.js` -> **9 passing** (2026-07-19).
    Destination in strong-path tests is a REAL AerePQCAccount deployed via the REAL
    AerePQCAccountFactory (Falcon verify mocked; CREATE2 + asset moves fully real).

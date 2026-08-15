@@ -19,7 +19,7 @@ in the Java precompile). The SP1 guest side is Rust/Plonky3, but the port TARGET
 Java Besu precompile and the direct sibling sub-component is Python/Node/Java, so I matched that.
 
 Production side (Java precompile, behind the still-fail-closed top level):
-`aerenew/pqc-fork/precompiles/Sp1StarkVerifierPrecompiledContract.java`
+`aere-research/precompiles/Sp1StarkVerifierPrecompiledContract.java`
 - `BabyBear` (was: add/sub/mul/pow/inv): ADDED `neg`, `GENERATOR = 31`, `TWO_ADICITY = 27`,
   `twoAdicGenerator(bits)`.
 - `BabyBearExt4` (was: add/mul with W as `W_UNSET`/`TODO(port)`): PINNED `W = 11`, removed the
@@ -81,5 +81,5 @@ is real, audited, and founder-activated. This remains a multi-week port: compone
 - `aerenew/docs/AERE-STARK-VERIFIER-PORT-SPEC.md`: section 2 (component (a) status -> IMPLEMENTED +
   TESTED, with the remaining [VERIFY]/[MEASURE] items), the section 9 effort-table row (a), the
   top-level status line (ONE -> TWO validated sub-components), and the section 10 file list.
-- `aerenew/pqc-fork/pq-stark/README.md`: status bullets, layout table, reproduce commands, and a new
+- `aere-research/pq-stark/README.md`: status bullets, layout table, reproduce commands, and a new
   component-(a) section.

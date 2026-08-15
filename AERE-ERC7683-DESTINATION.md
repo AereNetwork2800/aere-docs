@@ -5,14 +5,14 @@ the origin and destination halves compose, the solver flow, the repayment proof 
 and the honest status of what is on-chain today versus what needs the off-chain solver
 and finality prover.
 
-Contract: `aerenew/contracts/contracts/intents/AereDestinationSettler.sol`
-Interface: ERC-7683 `IDestinationSettler` (`contracts/intents/IERC7683.sol`)
-Test: `aerenew/contracts/test/destination-settler.test.js` (4 passing)
+Contract: `aere-contracts/contracts/intents/AereDestinationSettler.sol`
+Interface: ERC-7683 `IDestinationSettler` (`aere-contracts/contracts/intents/IERC7683.sol`)
+Test: `aere-contracts/test/destination-settler.test.js` (4 passing)
 
 ## Why a destination settler at all
 
 Aere Network already ships the ORIGIN side of ERC-7683: `AereSpokePool`
-(`contracts/intents/AereSpokePool.sol`) is an `IOriginSettler`. A user locks input
+(`aere-contracts/contracts/intents/AereSpokePool.sol`) is an `IOriginSettler`. A user locks input
 tokens on the origin chain and emits an `Open` event that declares the OUTPUT leg they
 want on the destination chain (token, amount, recipient). What was missing is the
 DESTINATION half: the contract a solver calls to actually deliver that output and to
@@ -106,7 +106,7 @@ The origin chain must learn "this exact fill was included in a block that is FIN
 Aere Network" without trusting a relayer. Aere Network already has the machinery, and
 the settler is built to plug into it.
 
-1. FINALITY prover. `contracts/interop/AereZkQbftLightClient.sol` (live on consuming
+1. FINALITY prover. `aere-contracts/contracts/interop/AereZkQbftLightClient.sol` (live on consuming
    chains at `0xCaDA54FA...6488`) proves, in the SP1 zkVM (guest
    `qbft-lightclient-guest`), that one Aere header is QBFT-final: it decodes the Besu
    QBFT `extraData`, recomputes both Besu hash pre-images, ecrecovers each committed
@@ -115,7 +115,7 @@ the settler is built to plug into it.
    settler declares this interface as `IAereQbftFinalityLightClient` for reference. This
    prover runs on the consuming/origin chain, not on Aere Network (Aere is native there),
    so the settler does not call it on-chain.
-2. INCLUSION plus delivery. `contracts/interop/AereOutboundVerifierV2.sol` is the
+2. INCLUSION plus delivery. `aere-contracts/contracts/interop/AereOutboundVerifierV2.sol` is the
    origin-side pattern that CONSUMES such a proof. It accepts an SP1 proof that a
    specific Aere log was included in a QBFT-final Aere block (finality plus receipt
    inclusion, one guest), binds the proof's committed `validatorSetRoot` to its own
@@ -156,7 +156,7 @@ form. The exact receipt-trie inclusion encoding for this settler's `Filled` log 
 
 ## Honest status
 
-ON-CHAIN and tested today (`test/destination-settler.test.js`, 4 passing on Hardhat):
+ON-CHAIN and tested today (`aere-contracts/test/destination-settler.test.js`, 4 passing on Hardhat):
 
 - A valid fill delivers the output to the recipient, records the fill, emits `Filled`,
   and exposes the record plus `fillCommitment`.

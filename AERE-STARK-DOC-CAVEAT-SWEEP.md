@@ -45,7 +45,7 @@ retarget (a founder decision). The real achievement is kept stated; only the sco
    - `AERE-STARK-CORE-ADVANCE-SUMMARY.md`
    - Overclaim in each: framed as a component of the "SP1/Plonky3 inner STARK-verify port."
 
-4. `aerenew/pqc-fork/pq-stark/README.md`
+4. `aere-research/pq-stark/README.md`
    - Overclaim: title + opening claimed it "verifies SP1's INNER hash-based Plonky3/FRI STARK
      directly ... removes the one quantum-vulnerable link in the SP1 proof chain."
    - Fix: prominent SCOPE CAVEAT block at top; retitled to "BabyBear/Plonky3 FRI/STARK verify
@@ -132,22 +132,22 @@ retarget (a founder decision). The real achievement is kept stated; only the sco
 
 ### Sweep: pqc-fork tree
 
-17. `aerenew/pqc-fork/pq-stark/spec-mmcs-babybear.md`
+17. `aere-research/pq-stark/spec-mmcs-babybear.md`
     - Overclaim: "the exact SP1 inner config" / "which MMCS Plonky3/SP1 use."
     - Fix: top scope caveat ("Plonky3/SP1" means Plonky3 `0.4.3-succinct`, Aere's own BabyBear+FRI
       stack, not SP1 6.1.0 Hypercube; confirmed for a BabyBear+FRI verifier, not an SP1 6.1.0 one).
 
-18. `aerenew/pqc-fork/pq-stark/spec-fri-babybear.md`
+18. `aere-research/pq-stark/spec-fri-babybear.md`
     - Overclaim: "the exact FRI low-degree test Plonky3/SP1 use."
     - Fix: top scope caveat (SP1 6.1.0's inner recursion uses BaseFold not FRI; FRI does not apply to
       SP1 6.1.0; confirmed for Aere's own Plonky3 circuits).
 
-19. `aerenew/pqc-fork/pq-stark/spec-poseidon2-constants.md`
+19. `aere-research/pq-stark/spec-poseidon2-constants.md`
     - Overclaim: constants framed as those "Plonky3/SP1 use."
     - Fix: top scope caveat (these are BabyBear constants; SP1 6.1.0 is KoalaBear/Hypercube and uses
       different constants; confirmed for a BabyBear+FRI verifier).
 
-20. `aerenew/pqc-fork/pq-stark/export-inner-stark-vector.md`
+20. `aere-research/pq-stark/export-inner-stark-vector.md`
     - Overclaim: whole premise "export the SP1 inner hash-based FRI/STARK proof (the shrink/compress
       Plonky3 shard proof over BabyBear + Poseidon2 + FRI) from the pinned SP1 v6.1.0 toolchain."
     - Fix: prominent SCOPE CORRECTION banner (SP1 6.1.0 exports a Hypercube/KoalaBear ShardProof, not

@@ -45,7 +45,7 @@ two checksums, byte-identical to the AERE pin). Corroborating source pages:
 - https://github.com/Plonky3/Plonky3 poseidon2/src/{round_numbers.rs, external.rs}
 - https://github.com/rust-random/rngs rand_xoshiro (SplitMix64 seed, next_u32 = next_u64>>32)
 
-Full provenance + the KAT vectors: `aerenew/pqc-fork/pq-stark/spec-poseidon2-constants.md`.
+Full provenance + the KAT vectors: `aere-research/pq-stark/spec-poseidon2-constants.md`.
 
 ## Conformance KAT (executed from the pinned library, reproduced by all references)
 
@@ -58,15 +58,15 @@ Results: `python test_poseidon2_babybear.py` -> PASS=47017 FAIL=0 (Python/Node/J
 
 ## Files changed
 
-- `aerenew/pqc-fork/pq-stark/poseidon2_babybear_reference.py` / `.mjs` — real constants, R_INV
+- `aere-research/pq-stark/poseidon2_babybear_reference.py` / `.mjs`, real constants, R_INV
   internal layer, conformance KATs.
-- `aerenew/pqc-fork/pq-stark/Poseidon2BabyBearSelfTest.java` — same; self-test PASS=13536.
-- `aerenew/pqc-fork/pq-stark/test_poseidon2_babybear.py` — added conformance stage; honest status.
-- `aerenew/pqc-fork/precompiles/Sp1StarkVerifierPrecompiledContract.java` — real constants, R_INV
+- `aere-research/pq-stark/Poseidon2BabyBearSelfTest.java`, same; self-test PASS=13536.
+- `aere-research/pq-stark/test_poseidon2_babybear.py`, added conformance stage; honest status.
+- `aere-research/precompiles/Sp1StarkVerifierPrecompiledContract.java`, real constants, R_INV
   internal layer, `Poseidon2Bb.available = true`; decoupled challenger gate
   (`Challenger.spongePorted = false`) so the top level stays fail-closed.
-- `aerenew/pqc-fork/pq-stark/README.md`, `aerenew/docs/AERE-STARK-VERIFIER-PORT-SPEC.md` — real status.
-- New: `aerenew/pqc-fork/pq-stark/spec-poseidon2-constants.md` (provenance/citation doc).
+- `aere-research/pq-stark/README.md`, `aerenew/docs/AERE-STARK-VERIFIER-PORT-SPEC.md`, real status.
+- New: `aere-research/pq-stark/spec-poseidon2-constants.md` (provenance/citation doc).
 
 ## Fail-closed confirmation
 

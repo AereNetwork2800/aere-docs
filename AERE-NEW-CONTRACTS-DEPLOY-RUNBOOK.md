@@ -5,11 +5,30 @@ Source review: `aerenew/docs/AERE-SECURITY-REVIEW-NEW-CONTRACTS.md` (no CRITICAL
 Applied fixes: `aerenew/docs/AERE-SECURITY-FIXES.md` (M1 fixed, L1 x3 fixed, L2 fixed, L3 documented).
 Solc 0.8.23, OpenZeppelin v4.9.x.
 
-STATUS: NOTHING HERE IS DEPLOYED. Every contract below is founder-gated. This document is the exact,
-ordered procedure to deploy and verify each one WHEN the founder greenlights it. It does not deploy
-anything. Confirmed on 2026-07-19 that none of these 17 contracts has a `deployments/*.json` entry and
-none appears in `aerenew/sdk-js/src/addresses.ts`. Activation is the founder's decision, and where noted
-it also requires an external audit and, for three of them, a zk circuit that does not yet exist.
+STATUS UPDATE (2026-07-19): the founder greenlit the low-risk set ("hai incepe" -> deploy the clean Wave A).
+SEVEN clean contracts are now DEPLOYED and verified on mainnet 2800 (identity + compliance stack, all CLEAN
+in the security review, formally verified, no fund custody, no drainable admin, wired only to live addresses):
+
+- AereRandomnessBeaconV2      0xaDC45101D408E88d3268e2262CD53F3A4eC92cfD
+- AereRecoveryRegistry        0x7A0A49C7485b7516d8fAC48CC04a2820E151A1d5
+- AereIdentityRegistry8004    0x5C65105E14BBD1aBb0c6bc76f3BcB340bbc308Ba
+- AereValidationRegistry8004  0xa8805c575227B2a81f71A1Cd4E2f7727aE2ada8C
+- AereBitstringStatusList     0x3C13a0c568F5d953d2Ef1d6B067B5D701649d6CB   (nonRevocationVerifier = address(0))
+- AereTrustRegistry           0x9CF8b66e01eC6F4b40e11eef2AD59eF982F7BbD1   (owner = deployer; transfer to Foundation is a pending founder action)
+- AereVerifiableCredential    0x2c97d9808c44a98038B6a8D7fFcD686df625530f
+
+Deployed from the designated deployer 0xbeB3..6465, total gas 7,961,951, ~0.00805 AERE, block ~10,412,111.
+Record: `aerenew/contracts/deployments/wave-a-identity-compliance-2026-07-19.json`. Consensus was NOT touched
+(still classical secp256k1 QBFT); these are application/account-layer contracts. "Deployed" is not "in
+production use": AereTrustRegistry still needs its owner transferred to the Foundation and issuers accredited
+before it asserts anything real.
+
+STILL NOT DEPLOYED (the rest of the 17): the fund-flow contracts (AereAccountMigrator, AereDestinationSettler,
+AereVectorStore, AereComputeMarketV3) remain external-audit-gated; AereAP2MandateVerifier and
+AerePQAttestationKeyRegistry remain founder-config gated; and AerePQAggregateVerifier /
+AereFinalityCertificateVerifier / AerePQAggregateModule remain circuit-gated (their immutable vkeys pin SP1
+circuits that do not exist yet). The ordered procedure below still governs those. Activation of any of them is
+the founder's decision, and where noted also requires an external audit and a zk circuit that does not yet exist.
 
 ---
 
@@ -154,7 +173,7 @@ is implied and not repeated each time.
     factory's own `predictAddress(pubKey, salt)` (CREATE2 parity).
   - A `migrate` with `moveNative=false` and non-zero `msg.value` reverts `StrayNative`; with an empty token
     array and `moveNative=false` reverts `NothingToMigrate`.
-  - Run `aerenew/contracts/test/account-migrator.test.js` against a fork / live-like config.
+  - Run `aere-contracts/test/account-migrator.test.js` against a fork / live-like config.
 - Gate: DEPLOY-WHEN-READY. External audit recommended because it moves user balances (no custody, but it
   is the tx that sweeps an EOA). Verdict CLEAN.
 
@@ -169,7 +188,7 @@ is implied and not repeated each time.
     `DRAND_PERIOD()` == 3, `DRAND_GENESIS()` == 1692803367.
   - `verifyRound(round, sig)` with a REAL drand quicknet round returns true; with a tampered signature
     returns false (fail-closed). Confirm NO admin (no verification-off switch, no `owner()`).
-  - Run `aerenew/contracts/test/AereRandomnessBeaconV2.test.js`.
+  - Run `aere-contracts/test/AereRandomnessBeaconV2.test.js`.
 - Gate: DEPLOY-WHEN-READY. CLEAN. Honest note: drand BLS is classical, verifying it does not make the
   randomness post-quantum.
 
@@ -184,7 +203,7 @@ is implied and not repeated each time.
   - `submitRecovery` with a valid Falcon signature over `recordChallenge(...)` appends a record and bumps
     the operator nonce; a tampered signature reverts `PQCVerificationFailed` and appends nothing.
   - Confirm NO owner / admin (append-only, no `owner()`).
-  - Run `aerenew/contracts/test/AereRecoveryRegistry.test.js`.
+  - Run `aere-contracts/test/AereRecoveryRegistry.test.js`.
 - Gate: DEPLOY-WHEN-READY. CLEAN (I4: `getRecord` on a bad id reverts `UnknownOperator`, cosmetic).
 
 ### A4. intents/AereDestinationSettler
@@ -198,7 +217,7 @@ is implied and not repeated each time.
     a second `fill` of the same order reverts `AlreadyFilled`; a good fill emits `Filled`, records the
     `FillRecord`, and `fillCommitment(orderId)` returns a non-zero binder.
   - Confirm NO custody / admin (solver-to-recipient direct transfer, no `owner()`).
-  - Run `aerenew/contracts/test/destination-settler.test.js`.
+  - Run `aere-contracts/test/destination-settler.test.js`.
 - Gate: DEPLOY-WHEN-READY for the on-chain filling side. The origin-chain repayment loop (SP1 prover over
   the `qbft-lightclient-guest` ELF plus an AereOutboundVerifierV2-style verifier deployed on the origin
   chain) is [MEASURE] and NOT part of this deploy; the settler is complete without it, but a solver is not
@@ -218,7 +237,7 @@ is implied and not repeated each time.
     on each enroll / key rotation.
   - Confirm a non-validator cannot register a key for another address (`registerAttestationKey` uses
     `msg.sender`), and a non-owner `enrollValidator` reverts `Ownable: caller is not the owner`.
-  - Run `aerenew/contracts/test/AerePQFinalityCertificate.test.js` (covers registry + verifier).
+  - Run `aere-contracts/test/AerePQFinalityCertificate.test.js` (covers registry + verifier).
 - Gate: FOUNDER-ACTION. The owner (Foundation, later the Timelock, founder-signed) enrolls the validator
   addresses; then EACH validator registers its OWN hash-based attestation key. Transfer ownership to the
   Foundation / Timelock after deploy. CLEAN. Note: this registry is only useful once C2 is live, which is
@@ -243,7 +262,7 @@ is implied and not repeated each time.
     revocation bits are terminal (clearing reverts `RevocationIsTerminal`), suspension bits are reversible.
   - `verifyNonRevocation(...)` reverts `NonRevocationNotConfigured` while the circuit is unset (so callers
     can never mistake "unconfigured" for "not revoked").
-  - Run `aerenew/contracts/test/aere-pq-screen.test.js` (covers trust registry + VC + status list).
+  - Run `aere-contracts/test/aere-pq-screen.test.js` (covers trust registry + VC + status list).
 - Gate: DEPLOY-WHEN-READY for the bitstring mechanism. The zk non-revocation feature is CIRCUIT-GATED:
   `ADMIN` calls `setNonRevocationVKey(<real vkey>)` only once the SP1 non-revocation circuit is built.
   CLEAN (I2: status roots are controller-attested by design; `getWord` allows independent recomputation).
@@ -263,7 +282,7 @@ is implied and not repeated each time.
     (the current Falcon-root controller) and reverts `NotController` otherwise; `resolveByDomain` /
     `getAgent` return the bound metadata; `didString(agentId)` == `did:aere:2800:<agentId>`.
   - Confirm NO owner / admin.
-  - Run `aerenew/contracts/test/erc8004-adapters.test.js`.
+  - Run `aere-contracts/test/erc8004-adapters.test.js`.
 - Gate: DEPLOY-WHEN-READY. CLEAN. [VERIFY] against the finalized ERC-8004 identity interface: Aere anchors
   the id to the Falcon-rooted DID id rather than minting a sequential ERC-721 id (documented divergence).
 
@@ -282,7 +301,7 @@ is implied and not repeated each time.
     `responseChallenge(...)` and reverts `PQCValidationFailed` on a tampered proof; a request completes
     exactly once.
   - Confirm NO owner / admin.
-  - Run `aerenew/contracts/test/erc8004-adapters.test.js`.
+  - Run `aere-contracts/test/erc8004-adapters.test.js`.
 - Gate: DEPLOY-WHEN-READY. CLEAN (I5: permissionless request creation is storage-spam only, harmless).
 
 ### A9. erc8004/AereAP2MandateVerifier
@@ -306,7 +325,7 @@ is implied and not repeated each time.
     `NotSettlementExecutor`; from the executor with a valid signature within the window it records the spend
     and enforces the cap; a cap overflow reverts `MandateCapExceeded`.
   - Confirm NO owner / admin and NO fund custody (cap is accounting only).
-  - Run `aerenew/contracts/test/erc8004-adapters.test.js` (includes the settlement-executor-gate test).
+  - Run `aere-contracts/test/erc8004-adapters.test.js` (includes the settlement-executor-gate test).
 - Gate: FOUNDER-CONFIG at deploy. Production MUST pass a non-zero `settlementExecutor_`. CLEAN except the
   documented L3 open-path risk, which the non-zero executor closes.
 
@@ -325,7 +344,7 @@ is implied and not repeated each time.
     true only for an ACTIVE issuer with the type in scope; `revokeIssuer` is terminal (a revoked issuer can
     never be reinstated); `verifyIssuerSignature` is fail-closed.
   - A non-owner `accreditIssuer` / `suspendIssuer` / `revokeIssuer` reverts `Ownable: caller is not the owner`.
-  - Run `aerenew/contracts/test/aere-pq-screen.test.js`.
+  - Run `aere-contracts/test/aere-pq-screen.test.js`.
 - Gate: FOUNDER-ACTION. After deploy, transfer ownership to the Foundation (the trusted-list operator),
   then accredit real issuers. CLEAN. Deploying does not assert any real institution is accredited.
 
@@ -347,7 +366,7 @@ is implied and not repeated each time.
     by any address other than that provider reverts `NotReceiptProvider` and leaves the receipt unconsumed;
     the bound provider consumes it successfully.
   - Confirm NO owner / admin and no balance held across calls (delta-measured forward to recipient).
-  - Run `aerenew/contracts/test/aere-vector-store.test.js`.
+  - Run `aere-contracts/test/aere-vector-store.test.js`.
 - Gate: DEPLOY-WHEN-READY. External audit recommended (routes AERE402 payments). CLEAN with L2 fixed.
 
 ### A12. depin/AereComputeMarketV3
@@ -372,7 +391,7 @@ is implied and not repeated each time.
     `submitResultZK` after `verifyProof`; a `pqcSettlement` job's payout requires a valid Falcon signature
     over `settlementDigest(...)` or reverts `NotPQCAuthorized`.
   - Confirm NO owner and no sweep (only arbiter routing + governance allowlist).
-  - Run `aerenew/contracts/test/AereComputeMarketV3.test.js` (includes the L1 construction-guard test).
+  - Run `aere-contracts/test/AereComputeMarketV3.test.js` (includes the L1 construction-guard test).
 - Gate: EXTERNAL-AUDIT-GATED before mainnet (it is the highest-value fund-flow contract: escrowed rewards +
   provider / challenger bonds). FOUNDER-CONFIG for arbiter and governance. CLEAN, L1 fixed.
 
@@ -395,7 +414,7 @@ is implied and not repeated each time.
     submit feedback in `{-1,0,+1}`; `removeFeedbackAuthor` re-blocks; only the owner manages the allowlist.
   - `canWriteThrough()` is true only when the reputation instance lists this adapter as an attestor
     (`AdapterNotAttestor` otherwise).
-  - Run `aerenew/contracts/test/erc8004-adapters.test.js`.
+  - Run `aere-contracts/test/erc8004-adapters.test.js`.
 - Gate: FOUNDER-ACTION for write-through. READ path is deploy-when-ready against the live instance. For
   write-through the Foundation must deploy / point a reputation instance that lists this adapter, then the
   owner authorizes feedback authors. Transfer ownership to the Foundation. M1 fixed.
@@ -417,7 +436,7 @@ is implied and not repeated each time.
   - `isValid(id)` flips to false the instant the issuer is suspended / revoked in A10 or the credential's
     status bit is set in A6.
   - Confirm NO owner / admin.
-  - Run `aerenew/contracts/test/aere-pq-screen.test.js`.
+  - Run `aere-contracts/test/aere-pq-screen.test.js`.
 - Gate: DEPLOY-WHEN-READY (after A10 + A6). CLEAN.
 
 ### C1. mpc/AerePQAggregateVerifier
@@ -436,7 +455,7 @@ is implied and not repeated each time.
     is fail-closed on every binding mismatch (root / threshold / size / scheme / digest / below-threshold)
     and delegates the one cryptographic check to `verifyProof`.
   - Confirm NO owner / admin and no fund custody.
-  - Run `aerenew/contracts/test/AerePQAggregate.test.js` (uses a MOCK gateway; the real circuit is not
+  - Run `aere-contracts/test/AerePQAggregate.test.js` (uses a MOCK gateway; the real circuit is not
     exercised, so passing tests do NOT prove end-to-end aggregation).
 - Gate: DEPENDENCY-GATED. DO NOT DEPLOY until the SP1 aggregation circuit exists and its real vkey is
   derived on a dedicated non-infra box. L1 fixed.
@@ -458,7 +477,7 @@ is implied and not repeated each time.
   - `currentQuorumThreshold()` == ceil(2N/3) for the live registry set (N=7 gives 5). `verifyCertificate`
     is fail-closed on root / size / domain / quorum mismatch; a rotation in A5 invalidates old certificates.
   - Confirm NO owner / admin.
-  - Run `aerenew/contracts/test/AerePQFinalityCertificate.test.js` (MOCK gateway; real circuit not exercised).
+  - Run `aere-contracts/test/AerePQFinalityCertificate.test.js` (MOCK gateway; real circuit not exercised).
 - Gate: DEPENDENCY-GATED. DO NOT DEPLOY until the PQ-finality aggregation circuit exists and its real vkey
   is known, AND A5 is deployed with the validator set enrolled and keyed. Additive to consensus, never a
   consensus flip. CLEAN, already carries the `VerifierHasNoCode` guard.
@@ -474,7 +493,7 @@ is implied and not repeated each time.
     `validateUserOp` returns 0 only when the signature carries a valid aggregate proof for the account's
     committee over `userOpHash`, else 1 (never reverts on a malformed signature).
   - Confirm NO owner / admin (singleton, per-account state keyed by `msg.sender`).
-  - Run `aerenew/contracts/test/AerePQAggregate.test.js`.
+  - Run `aere-contracts/test/AerePQAggregate.test.js`.
 - Gate: DEPENDENCY-GATED (through C1). [VERIFY] the ERC-7579 signature-unwrapping against the specific
   account stack (Safe7579 / Kernel / Nexus) you install it under. CLEAN.
 

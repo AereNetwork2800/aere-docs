@@ -25,15 +25,15 @@ The Poseidon2 permutation over BabyBear (p = 2^31 - 2^27 + 1) at the standard SP
 - A `compress2to1` truncated-permutation 2-to-1 compression for the Merkle layer (shape [VERIFY]).
 
 Files (mirrors the field sub-component's Python + Node + standalone-Java + precompile convention):
-- `aerenew/pqc-fork/precompiles/Sp1StarkVerifierPrecompiledContract.java` - `Poseidon2Bb.permute`
+- `aere-research/precompiles/Sp1StarkVerifierPrecompiledContract.java` - `Poseidon2Bb.permute`
   implemented; `Poseidon2Bb.available` STAYS false (gates everything above it).
-- `aerenew/pqc-fork/pq-stark/poseidon2_babybear_reference.py` (Python reference).
-- `aerenew/pqc-fork/pq-stark/poseidon2_babybear_reference.mjs` (Node reference).
-- `aerenew/pqc-fork/pq-stark/Poseidon2BabyBearSelfTest.java` (standalone Java, no Besu classpath).
-- `aerenew/pqc-fork/pq-stark/test_poseidon2_babybear.py` (harness).
-- `aerenew/pqc-fork/results/kat-results-poseidon2-babybear.json` (machine-readable result).
+- `aere-research/pq-stark/poseidon2_babybear_reference.py` (Python reference).
+- `aere-research/pq-stark/poseidon2_babybear_reference.mjs` (Node reference).
+- `aere-research/pq-stark/Poseidon2BabyBearSelfTest.java` (standalone Java, no Besu classpath).
+- `aere-research/pq-stark/test_poseidon2_babybear.py` (harness).
+- `aere-research/results/kat-results-poseidon2-babybear.json` (machine-readable result).
 - Docs updated: `aerenew/docs/AERE-STARK-VERIFIER-PORT-SPEC.md` (intro, section 3, section 9 table,
-  section 10 files) and `aerenew/pqc-fork/pq-stark/README.md`.
+  section 10 files) and `aere-research/pq-stark/README.md`.
 
 ## Self-consistency result (REAL, ran 2026-07-19)
 

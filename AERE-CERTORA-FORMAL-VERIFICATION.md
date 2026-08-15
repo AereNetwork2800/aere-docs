@@ -81,7 +81,7 @@ contract (for example the ERC-20 asset) so its storage is observable inside a ru
 
 #### 2.a.1 `AereSink` (immutable 3-bucket router)
 
-Source: `aerenew/contracts/contracts/sink/AereSink.sol`. Read confirms:
+Source: `aere-contracts/contracts/sink/AereSink.sol`. Read confirms:
 
 - `is ReentrancyGuard` only. **No `Ownable`, no admin role, no setters** (`grep` for `onlyOwner`,
   `setBucket`, `setRecipient` returns nothing; the NatSpec asserts this and the source matches).
@@ -165,7 +165,7 @@ summary for `IAereV2Router.swapExactTokensForTokens` that forwards only to `reci
 
 #### 2.a.2 `AereCoinbaseSplitterV2`
 
-Source: `aerenew/contracts/contracts/AereCoinbaseSplitterV2.sol`. Read confirms:
+Source: `aere-contracts/contracts/AereCoinbaseSplitterV2.sol`. Read confirms:
 
 - `is Ownable, ReentrancyGuard`. Mutable `uint256 burnBps` (default 3750), `uint256 sinkBps` (default 1500).
 - Constants: `BPS = 10000`, `MAX_BURN_BPS = 5000`, `MAX_SINK_BPS = 3000`, `SINK_CHANGE_TIMELOCK = 7 days`.
@@ -214,7 +214,7 @@ rule onlyOwnerChangesBpsWithinCaps(method f, env e, calldataarg args) {
 
 #### 2.a.3 `AereFeeBurnVault`
 
-Source: `aerenew/contracts/contracts/AereFeeBurnVault.sol`. Read confirms:
+Source: `aere-contracts/contracts/AereFeeBurnVault.sol`. Read confirms:
 
 - No `Ownable`, no admin. Functions: `receive()`, `burn()` (payable), `burnToken(address,uint256)`,
   `sweepToZero()`, `currentAEREBalance()` view. **There is no `withdraw`, no `rescue`, no admin escape.**
@@ -269,7 +269,7 @@ rule sweepGoesOnlyToBurnSink(env e, address r) {
 
 ### 2.b Tokenomics: `sAERE` (ERC-4626 staking receipt)
 
-Target the corrected `sAEREv2`. Source: `aerenew/contracts/contracts/staking/sAEREv2.sol` (the R7-fixed
+Target the corrected `sAEREv2`. Source: `aere-contracts/contracts/staking/sAEREv2.sol` (the R7-fixed
 redeploy; the live `sAERE` at `0xA212...50b0` shares the same interface but not the R7 fix, see the note
 on SR-RULE-3). Read confirms:
 
@@ -353,7 +353,7 @@ counterexample) on the un-fixed `sAERE.sol`, matching the R7 finding in
 
 #### 2.c.1 `AereCryptoRegistry`
 
-Source: `aerenew/contracts/contracts/pqc/AereCryptoRegistry.sol`. Read confirms:
+Source: `aere-contracts/contracts/pqc/AereCryptoRegistry.sol`. Read confirms:
 
 - `is Ownable`. Storage: `mapping(uint256 => Algorithm) _algorithms`, `uint256 _count`, `bool _seeded`.
   Ids are 1-based and monotonic (`_count += 1` in `_addAlgorithm`, never decremented).
@@ -446,7 +446,7 @@ rule resolveActiveReturnsActive(env e, uint256 startId) {
 
 #### 2.c.2 `AerePQCKeyRegistry` (the PQC key registry)
 
-Source: `aerenew/contracts/contracts/pqc/AerePQCKeyRegistry.sol`. Read confirms:
+Source: `aere-contracts/contracts/pqc/AerePQCKeyRegistry.sol`. Read confirms:
 
 - Permissionless (no `Ownable`). Storage: `KeyRecord[] _keys` (append-only; keyId is the array index,
   pushed in `_registerWithPoP`, never removed), `mapping(address => uint64) identityNonce` (monotonic),
@@ -528,8 +528,8 @@ AerePQCKeyRegistry rule report]`
 
 ### 2.d Threshold / precompile callers: the duplicate-committee-key fix
 
-Source: `aerenew/contracts/contracts/mpc/AereThresholdAccount.sol` (ERC-4337 t-of-n PQC account) and the
-shared library `aerenew/contracts/contracts/mpc/AerePQCThreshold.sol`. The sibling
+Source: `aere-contracts/contracts/mpc/AereThresholdAccount.sol` (ERC-4337 t-of-n PQC account) and the
+shared library `aere-contracts/contracts/mpc/AerePQCThreshold.sol`. The sibling
 `AereThresholdPQCRegistry.registerCommittee(uint8,uint8,bytes[])` carries the identical fix. Read confirms:
 
 - `initialize(address _entryPoint, uint8 _scheme, uint8 _threshold, bytes[] pubKeys)` is factory-only and
@@ -540,7 +540,7 @@ shared library `aerenew/contracts/contracts/mpc/AerePQCThreshold.sol`. The sibli
   `seen` bitmask in `_countMem`, and returns success only when `valid >= threshold`.
 - `scheme`, `threshold`, `size`, `membersHash`, `_pubKeys` are immutable after `initialize`.
 
-This is the exact target of `aerenew/formal-consensus/threshold_account_smt.py` (P1: with distinct keys,
+This is the exact target of `aere-research/formal-consensus/threshold_account_smt.py` (P1: with distinct keys,
 no single keyholder can reach threshold `t >= 2`). The CVL splits it into the part provable at bytecode
 level and the combinatorial part that stays in z3, keeping the same boundary the z3 file itself declares.
 
@@ -681,9 +681,9 @@ Example run config (Certora conf files are JSON):
 // certora/conf/burnstack.conf
 {
   "files": [
-    "contracts/sink/AereSink.sol",
-    "contracts/AereCoinbaseSplitterV2.sol",
-    "contracts/AereFeeBurnVault.sol",
+    "aere-contracts/contracts/sink/AereSink.sol",
+    "aere-contracts/contracts/AereCoinbaseSplitterV2.sol",
+    "aere-contracts/contracts/AereFeeBurnVault.sol",
     "certora/harness/DummyERC20A.sol"
   ],
   "verify": "AereSink:certora/specs/AereSink.spec",
@@ -700,7 +700,7 @@ Example run config (Certora conf files are JSON):
 // certora/conf/sAEREv2.conf
 {
   "files": [
-    "contracts/staking/sAEREv2.sol",
+    "aere-contracts/contracts/staking/sAEREv2.sol",
     "certora/harness/DummyERC20A.sol"
   ],
   "verify": "sAEREv2:certora/specs/sAEREv2.spec",
@@ -716,8 +716,8 @@ Example run config (Certora conf files are JSON):
 // certora/conf/registries.conf
 {
   "files": [
-    "contracts/pqc/AereCryptoRegistry.sol",
-    "contracts/pqc/AerePQCKeyRegistry.sol"
+    "aere-contracts/contracts/pqc/AereCryptoRegistry.sol",
+    "aere-contracts/contracts/pqc/AerePQCKeyRegistry.sol"
   ],
   "verify": "AereCryptoRegistry:certora/specs/AereCryptoRegistry.spec",
   "solc": "solc0.8.23",
@@ -731,7 +731,7 @@ Example run config (Certora conf files are JSON):
 // certora/conf/threshold.conf
 {
   "files": [
-    "contracts/mpc/AereThresholdAccount.sol",
+    "aere-contracts/contracts/mpc/AereThresholdAccount.sol",
     "contracts/mpc/AerePQCThreshold.sol"
   ],
   "verify": "AereThresholdAccount:certora/specs/AereThresholdAccount.spec",
@@ -785,14 +785,14 @@ and we do not have one.
 
 | Target | Source file read | CVL status |
 |---|---|---|
-| `AereSink` | `contracts/sink/AereSink.sol` | Real CVL against real getters (`BURN_BPS`, `BURN_VAULT`, `flush`, `sweepDust`). AERE-branch rules exact; router branch is a marked `[MEASURE]` extension. |
-| `AereCoinbaseSplitterV2` | `contracts/AereCoinbaseSplitterV2.sol` | Real CVL (`burnBps`, `sinkBps`, `MAX_BURN_BPS`, `setBps`, `owner`). |
-| `AereFeeBurnVault` | `contracts/AereFeeBurnVault.sol` | Real CVL (`totalBurnedAERE`, `sweepToZero`, `nativeBalances`). |
-| `sAEREv2` | `contracts/staking/sAEREv2.sol` | Real CVL (`totalAssets`, `undistributedRewards`, `sync`, `convertToAssets`). SR-RULE-4 designed to distinguish v2 from the un-fixed v1. |
-| `AereCryptoRegistry` | `contracts/pqc/AereCryptoRegistry.sol` | Real CVL (`getAlgorithm`, `statusOf`, `verify`, `resolveActive`, `Status` enum). |
-| `AerePQCKeyRegistry` | `contracts/pqc/AerePQCKeyRegistry.sol` | Real CVL (`keyCount`, `ownerOf`, `statusOf`, `verifyWithKey`, `identityNonce`). K1/K2 keccak domain-separation flagged `[MEASURE]` extension. |
-| `AereThresholdAccount` + `AerePQCThreshold` | `contracts/mpc/AereThresholdAccount.sol`, `AerePQCThreshold.sol` | Real CVL for init bounds / set-once / distinct-key (TH-1/2/3). The P1 keyholder-counting theorem is an abstract-ghost model, same boundary as `threshold_account_smt.py`. |
-| `AereThresholdPQCRegistry` | `contracts/mpc/AereThresholdPQCRegistry.sol` | Not separately specced here; its `registerCommittee` dup-key guard is byte-identical to `AereThresholdAccount.initialize`, so TH-RULE-3 transfers. Adding a dedicated spec is a `[MEASURE]` follow-up. |
+| `AereSink` | `aere-contracts/contracts/sink/AereSink.sol` | Real CVL against real getters (`BURN_BPS`, `BURN_VAULT`, `flush`, `sweepDust`). AERE-branch rules exact; router branch is a marked `[MEASURE]` extension. |
+| `AereCoinbaseSplitterV2` | `aere-contracts/contracts/AereCoinbaseSplitterV2.sol` | Real CVL (`burnBps`, `sinkBps`, `MAX_BURN_BPS`, `setBps`, `owner`). |
+| `AereFeeBurnVault` | `aere-contracts/contracts/AereFeeBurnVault.sol` | Real CVL (`totalBurnedAERE`, `sweepToZero`, `nativeBalances`). |
+| `sAEREv2` | `aere-contracts/contracts/staking/sAEREv2.sol` | Real CVL (`totalAssets`, `undistributedRewards`, `sync`, `convertToAssets`). SR-RULE-4 designed to distinguish v2 from the un-fixed v1. |
+| `AereCryptoRegistry` | `aere-contracts/contracts/pqc/AereCryptoRegistry.sol` | Real CVL (`getAlgorithm`, `statusOf`, `verify`, `resolveActive`, `Status` enum). |
+| `AerePQCKeyRegistry` | `aere-contracts/contracts/pqc/AerePQCKeyRegistry.sol` | Real CVL (`keyCount`, `ownerOf`, `statusOf`, `verifyWithKey`, `identityNonce`). K1/K2 keccak domain-separation flagged `[MEASURE]` extension. |
+| `AereThresholdAccount` + `AerePQCThreshold` | `aere-contracts/contracts/mpc/AereThresholdAccount.sol`, `AerePQCThreshold.sol` | Real CVL for init bounds / set-once / distinct-key (TH-1/2/3). The P1 keyholder-counting theorem is an abstract-ghost model, same boundary as `threshold_account_smt.py`. |
+| `AereThresholdPQCRegistry` | `aere-contracts/contracts/mpc/AereThresholdPQCRegistry.sol` | Not separately specced here; its `registerCommittee` dup-key guard is byte-identical to `AereThresholdAccount.initialize`, so TH-RULE-3 transfers. Adding a dedicated spec is a `[MEASURE]` follow-up. |
 
 No target required a `[VERIFY: locate <contract>.sol]` flag: every contract named in the task was located
 and read. The only interface caveat is the sAERE target selection, which points at `sAEREv2.sol` (the

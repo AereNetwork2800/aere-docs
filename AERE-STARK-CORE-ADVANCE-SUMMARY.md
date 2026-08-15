@@ -36,11 +36,11 @@ detailed porting spec plus ONE genuinely-tractable, independently-tested sub-com
    `walk(index, logMaxHeight, logFinalPolyLen)` (per-layer folding-index walk: index, sibling=index^1,
    index_pair=index>>1, parity; terminating in the final-poly domain).
    Files:
-   - `aerenew/pqc-fork/pq-stark/fri_query_index_reference.py` (Python reference)
-   - `aerenew/pqc-fork/pq-stark/fri_query_index_reference.mjs` (Node, independent second language)
-   - `aerenew/pqc-fork/pq-stark/FriQueryIndexSelfTest.java` (standalone Java, no Besu classpath)
-   - `aerenew/pqc-fork/pq-stark/test_fri_query_index.py` (harness: goldens + invariants + alt-algo
-     + cross-language agreement) -> `aerenew/pqc-fork/results/kat-results-fri-query-index.json`
+   - `aere-research/pq-stark/fri_query_index_reference.py` (Python reference)
+   - `aere-research/pq-stark/fri_query_index_reference.mjs` (Node, independent second language)
+   - `aere-research/pq-stark/FriQueryIndexSelfTest.java` (standalone Java, no Besu classpath)
+   - `aere-research/pq-stark/test_fri_query_index.py` (harness: goldens + invariants + alt-algo
+     + cross-language agreement) -> `aere-research/results/kat-results-fri-query-index.json`
    - `FriQueryIndex` helper added to `Sp1StarkVerifierPrecompiledContract.java`, wired into
      `Fri.checkQuery` (still returns UNAVAILABLE) behind the fail-closed top level.
 

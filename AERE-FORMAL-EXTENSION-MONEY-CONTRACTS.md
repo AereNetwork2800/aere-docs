@@ -25,7 +25,7 @@ PROVED and every NEGATIVE CONTROL fired.
 
 ### A. computemarket_smt.py  ->  AereComputeMarketV3, ESCROW SOLVENCY
 
-Contract: `aerenew/contracts/contracts/depin/AereComputeMarketV3.sol`
+Contract: `aere-contracts/contracts/depin/AereComputeMarketV3.sol`
 Invariant (the contract's own `isSolvent`): per asset T, `bal[T] >= totalLiabilities[T]` and
 `totalLiabilities[T] >= 0`, where a reward is escrowed in its own `token` and EVERY provider/challenger
 bond is native AERE (address(0)). So native liabilities carry native-token rewards PLUS all bonds; an
@@ -62,7 +62,7 @@ not re-proved by this SMT model.
 
 ### B. destinationsettler_smt.py  ->  AereDestinationSettler, NO-ARBITRARY-RECIPIENT + ATOMICITY
 
-Contract: `aerenew/contracts/contracts/intents/AereDestinationSettler.sol`
+Contract: `aere-contracts/contracts/intents/AereDestinationSettler.sol`
 Guards modelled from the real `fill()`: G1 declOrderId==orderId, G2 declRecipient!=0, G3
 declOutputToken!=0, G4 declOutputAmount!=0, G5 fills[orderId].filler==0 (unfilled), G6 delivered token
 == declared token AND delivered recipient == declared recipient AND delivered amount >= declared amount.
@@ -83,8 +83,7 @@ Negative controls:
   attacker=2, deliveredRecipient=2]
 - no-AlreadyFilled settler CAN double-fill one order (double repayment)
 - no-ZeroRecipient settler CAN record a delivery to address(0)
-- no-OutputMismatch settler CAN record a wrong-token delivery  [witness: declOutputToken=1,
-  deliveredToken=2]
+- no-OutputMismatch settler CAN record a wrong-token delivery  [witness: declared output token id 1, delivered token id 2]
 
 [VERIFY] Delivery ATOMICITY (effects-before-interaction record, then a single SafeERC20 pull
 solver->recipient that reverts the whole tx on failure, under nonReentrant) is an EVM-revert property
@@ -93,7 +92,7 @@ validator-set-anchored finality+inclusion proof and is out of scope here.
 
 ### C. migrator_smt.py  ->  AereAccountMigrator, ONLY-DESTINATION + ATOMICITY
 
-Contract: `aerenew/contracts/contracts/pqc/AereAccountMigrator.sol`
+Contract: `aere-contracts/contracts/pqc/AereAccountMigrator.sol`
 Guards modelled from the real `_migrate()`: H1 destination!=0, H2 length match, H3 each token/amount
 !=0, H4 moveNative => msg.value!=0, H5 !moveNative => msg.value==0 (StrayNative, the no-strand guard),
 H6 every ERC-20 leg is safeTransferFrom(caller, destination, amount), H7 native leg forwards the full

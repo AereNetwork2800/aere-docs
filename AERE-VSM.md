@@ -3,8 +3,8 @@
 Status: on-chain registry, attested retrieval, and AERE402 paid query are BUILT and TESTED [VERIFY].
 The embedding model, the vector similarity search, and the raw vector data are OFF-CHAIN [MEASURE].
 
-Contract: `aerenew/contracts/contracts/agentic/AereVectorStore.sol` (solc 0.8.23).
-Tests: `aerenew/contracts/test/aere-vector-store.test.js` (8 passing, Falcon mocked in test).
+Contract: `aere-contracts/contracts/agentic/AereVectorStore.sol` (solc 0.8.23).
+Tests: `aere-contracts/test/aere-vector-store.test.js` (8 passing, Falcon mocked in test).
 
 ---
 
@@ -204,7 +204,9 @@ on-chain settlement on the AERE402 rail.
   does NOT prove RELEVANCE. Semantic quality is an off-chain property, measured off-chain
   [MEASURE].
 - Inclusion in `resultRoot` proves the provider committed to returning that result; it does not
-  prove the result was the best or the correct nearest neighbour for the query.
+  prove the result was the best or the correct nearest neighbour for the query. That gap is
+  addressed (made falsifiable and bonded, NOT proven) by `AereVSMAttestor.sol`. See
+  `AERE-VSM-ATTESTED-RETRIEVAL.md`, in particular its section "What Aere VSM does NOT prove".
 
 ### Scope boundary
 
@@ -237,7 +239,7 @@ proven on-chain.
 
 ## 8. Test result
 
-`npx hardhat test test/aere-vector-store.test.js`, run from `aerenew/contracts`, reports
+`npx hardhat test aere-contracts/test/aere-vector-store.test.js`, run from `aerenew/contracts`, reports
 8 passing:
 
 1. commits a PQC store version 1, then version 2, preserving history append-only

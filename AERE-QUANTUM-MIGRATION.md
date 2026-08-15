@@ -82,7 +82,7 @@ later via `createAccount`, which is permissionless and idempotent.
 
 ### A.3 The contract: `AereAccountMigrator`
 
-File: `aerenew/contracts/contracts/pqc/AereAccountMigrator.sol` (solc 0.8.23,
+File: `aere-contracts/contracts/pqc/AereAccountMigrator.sol` (solc 0.8.23,
 OpenZeppelin SafeERC20 + ReentrancyGuard).
 
 It is a pure conduit that atomically moves a caller-specified set of ERC-20
@@ -180,7 +180,7 @@ on-chain executor for step 4.
 
 ### A.5 Test result (real)
 
-Suite: `aerenew/contracts/test/account-migrator.test.js`. Run from
+Suite: `aere-contracts/test/account-migrator.test.js`. Run from
 `aerenew/contracts` with `npx hardhat test test/account-migrator.test.js`.
 
 Result on 2026-07-19: 9 passing.
@@ -294,12 +294,226 @@ layer, and it is largely gated, not a switch to flip tonight.
 
 ---
 
+## Part C. Authority residue: why moving the assets is not finishing the job
+
+Added 2026-07-19. Part A moves an account's ASSETS. This part addresses what Part A
+leaves behind, which is the more dangerous half.
+
+### C.1 The gap
+
+After a perfect Part A migration, the old classical EOA is empty. It is not
+harmless. It still carries:
+
+1. Every ERC-20 allowance it ever granted. `approve` state lives on the token
+   contract keyed by owner, and sweeping a balance does not touch it. Any token
+   that later arrives at the old EOA is immediately drainable by every spender
+   still holding a non-zero allowance.
+2. Any role, ownership, or membership granted to it on other contracts. Sweeping
+   an ERC-20 balance does not transfer an `onlyOwner` role.
+3. Its status as a valid payment destination. Airdrops, refunds, vesting unlocks,
+   exchange withdrawals, and counterparties working from an address book keep
+   sending to it. The account keeps re-accruing value under a Shor-breakable key.
+4. Its status as a valid signer for any EIP-712 or EIP-1271 flow that checks only
+   ECDSA.
+
+So an account that has "migrated" can be empty today and hold a meaningful balance
+again in six months, under exactly the key the migration was meant to retire. The
+adversary in the model does not need to act now. Harvest-now-decrypt-later means
+they break the key years later and then collect whatever has pooled there since.
+
+### C.2 Which accounts are actually exposed, precisely
+
+The exposure that matters is exposure of the PUBLIC KEY, not of the address. An
+Aere address is `keccak(pubkey)[12:]`, a hash, and a hash is not Shor-breakable.
+The public key itself is what Shor's algorithm needs.
+
+| Account state | Public key on chain? | Exposed to a future quantum adversary? |
+|---|---|---|
+| Never sent a transaction (receive-only) | No. Only the address hash is public | NOT exposed today. The preimage has never been published |
+| Has sent at least one transaction | Yes. The pubkey is recoverable from the signature | EXPOSED. The material an adversary needs is already public and already archived |
+| Has signed any off-chain message that was published (EIP-191, EIP-712, a permit) | Yes, same recovery applies | EXPOSED, even with zero on-chain transactions |
+| Deployed contract / smart account | No secp256k1 key of its own | Not exposed as a key. Exposure is whatever its OWNER key is |
+
+The practical reading: any address that has ever spent anything is already exposed,
+and that is the overwhelming majority of active accounts. Nothing can un-expose
+them. The only remaining lever is to stop keeping value there, and to stop the old
+key from carrying authority. That is what Part A and this part do respectively.
+
+A receive-only account is genuinely in a better position, and it has a strictly
+better migration: move the funds in a single transaction to a post-quantum account.
+That first spend does expose the key, but it exposes it at the moment the value is
+already leaving, which is the one moment exposure costs nothing.
+
+This document does NOT claim a count or percentage of exposed accounts on chain
+2800. That would require indexing the full chain history and it was not measured.
+
+### C.3 What is a contract, and what deliberately is not
+
+Two things are needed. Only one of them should be a contract, and saying so plainly
+is the point.
+
+Allowance revocation is NOT a new contract. `approve` can only be called by the
+token owner, so no third-party contract can revoke on an EOA's behalf. The
+revocation has to be executed BY the account. Aere Network already ships the tool:
+`AereDelegate7702V2.executeBatch` in `aerenew/contracts/contracts/delegation`
+batches the `approve(spender, 0)` calls into one EIP-7702 transaction from the EOA
+itself. Writing a second contract for this would add a security surface and buy
+nothing, so none was written. Enumerating the live spender set per token is an
+indexer job and belongs in the migration toolkit, not in Solidity.
+
+Retirement declaration IS a contract, because it needs to be permanent, public, and
+machine-readable, and no existing primitive provides that.
+
+#### C.3.1 Evidence that no account-level retirement registry already existed
+
+"Nothing existing provides it" is the kind of claim that has to be auditable rather
+than asserted, so here is the full search and the full result. Run from
+`aerenew/contracts/contracts`:
+
+```
+grep -rnE "[Rr]etire|RETIRE" --include=*.sol .
+```
+
+Result on 2026-07-20: **68 matching lines across 9 files**. 46 of those lines are in
+the new `pqc/AereAccountRetirement.sol` itself, leaving **22 pre-existing lines
+across 8 files**. An earlier build note cited only four hits, which was a filtered
+subset presented as the whole result. That was wrong and this section replaces it.
+The conclusion is unchanged, but it is now checkable. Every pre-existing hit:
+
+| File | Lines | What it actually is | Account-level retirement registry? |
+|---|---|---|---|
+| `AereCoinbaseSplitterV2.sol` | 1 | Prose comment saying the V1 contract was retired | No. English usage in a comment, no code |
+| `aere-contracts/contracts/faucet/AereFaucetV2.sol` | 1 | Comment: the faucet can be "retired" by setting `dripAmount` to 0 | No. Describes a parameter, not a registry |
+| `aere-contracts/contracts/modular/AerePQCEncryptedIntent.sol` | 5 | `retireEncapKey()`, `EncapKeyRetired`, an `active` flag | No. Retires one advertised ML-KEM encapsulation key so no NEW intent targets it. Scoped to a key, not to the account, and the account stays fully active |
+| `aere-contracts/contracts/modular/AerePQCKeyExchange.sol` | 7 | `retireKemKey()`, `KemKeyRetired`, `active` flag, "register / rotate / retire" | No. Same shape: retires one advertised ML-KEM key for handshake targeting. The account keeps transacting |
+| `aere-contracts/contracts/mpc/AereThresholdRegistry.sol` | 3 | `Status.RETIRED` enum member, `CommitteeRetired` event, one comment | No, and weaker than it looks. The subject is a threshold COMMITTEE, not an EOA. Also, `Status.RETIRED` is never assigned and `CommitteeRetired` is never emitted anywhere in the file: the only status writes are `ACTIVE` (line 174, 358) and `PAUSED` (line 350). The state is declared and unreachable |
+| `aere-contracts/contracts/pqc/AereHybridAuthorizer.sol` | 1 | Comment: the Foundation "retires a scheme" on the registry | No. Subject is a signature SCHEME, protocol-wide |
+| `aere-contracts/contracts/pqc/AerePQCOrderAuthorizer.sol` | 1 | Same scheme-retirement comment | No. Same, subject is a scheme |
+| `aere-contracts/contracts/pqc/AerePQCKeyRegistry.sol` | 3 | Rotation "retires the old one", plus append-only key lists that include retired keys | No. Subject is a PQC KEY belonging to an identity. Retiring a key is the opposite direction of travel: it presumes the identity continues, under a new key. There is no way to mark the classical account itself as retired, and no successor pointer |
+
+The pattern across all 22 is the same and it is the reason the gap was real. Every
+pre-existing use retires a KEY, a SCHEME or a COMMITTEE, always as a rotation step
+that presumes the subject carries on under new material. None of them takes an EOA
+as the subject, none of them is a one-way latch, and none of them publishes a
+successor account. `AerePQCKeyRegistry` is the closest and still does not fit: it
+would let an identity mark a Falcon key stale, never the secp256k1 account.
+
+Search limits, stated: this is a text search over `*.sol` under
+`aerenew/contracts/contracts` only. It would not catch a registry that implements
+the same semantics without ever using the word "retire" (for example one built
+around "deprecate", "sunset" or "revoke" on an account subject), and it does not
+cover non-Solidity sources or deployed-but-unsourced contracts. Those are the
+conditions under which the conclusion could still be wrong.
+
+### C.4 `AereAccountRetirement`, the one-way latch
+
+File: `aerenew/contracts/contracts/pqc/AereAccountRetirement.sol` (solc 0.8.23, no
+dependencies, no admin, no payable function, holds nothing).
+
+An account calls `retire(successor)` and irreversibly declares its classical key
+retired, optionally naming the post-quantum account that replaces it.
+`retireToPqcAccount(factory, falconPubKey, salt, expectedSuccessor)` derives the
+successor from a Falcon-512 key through an `AerePQCAccountFactory` rather than
+taking a literal address. Passing the zero successor is legitimate and supported,
+for an owner who does not want to publicly link the old address to the new one.
+
+**What deriving the successor does and does not guarantee.** Because the pointer can
+never be corrected, it is worth being exact about which mistakes this removes.
+
+It removes the transcription class: a mistyped, truncated, wrong-checksum or
+clipboard-swapped successor address. The caller never supplies the successor at all,
+so there is nothing to mistype; the address is CREATE2 math over the Falcon public
+key the caller holds. That is a real and worthwhile guarantee, and it is why the
+entrypoint exists.
+
+It does NOT remove the wrong-successor class in general. `factory` is a
+caller-supplied address and the contract does not validate it. There is no
+allowlist, no code check and no interface assertion, so a wrong or hostile factory
+returns a wrong successor and that successor is latched permanently. A hostile
+factory can return an address it controls. What the design does is move the trust
+from "did I type twenty bytes correctly" to "do I trust this factory", which is a
+better question to have to answer, not the absence of one.
+
+The caller must therefore supply a factory they trust. Verify the factory address
+out of band against the published deployment record before calling, and prefer
+passing a non-zero `expectedSuccessor` so the derived address must additionally
+match one reviewed off chain. Those two checks together, not the function alone, are
+what make the permanent statement safe.
+
+An earlier revision of this section and of the contract NatSpec said this made the
+wrong-successor mistake "impossible". That was an overstatement of a narrower true
+guarantee and has been corrected here and in
+`aerenew/contracts/contracts/pqc/AereAccountRetirement.sol`.
+
+Why the latch is one-way. The adversary is someone who breaks the secp256k1 key
+LATER and can then sign anything the original owner could. If retirement were
+revocable that adversary would un-retire the account and continue. If the successor
+were mutable they would repoint it at themselves and harvest anyone honoring the
+pointer. Immutability is what lets the declaration survive the compromise it exists
+to outlive. The honest owner acts once, while the key is still safe, and the
+statement outlives the key. This is the property the test suite targets directly.
+
+Integrators read `isRetired(account)`, `successorOf(account)`, or call the
+reverting guard `requireActive(account)` at the top of a sensitive function.
+
+### C.5 What this honestly cannot do
+
+Stated plainly, because a registry is easy to oversell:
+
+- It cannot stop native AERE or a non-integrating ERC-20 from being sent to a
+  retired address. Base-protocol transfers consult no registry, and making them do
+  so would be a consensus change. Aere is not making one. Consensus on chain 2800
+  is and remains classical secp256k1 ECDSA QBFT.
+- It cannot revoke an allowance. See C.3.
+- It cannot help an account whose key is ALREADY broken. An adversary holding the
+  key can retire it too, or simply move the assets. This works only in the window
+  where the honest owner acts first, which is the entire argument for migrating
+  early rather than waiting for a quantum event.
+- It binds only the contracts, wallets, indexers and counterparties that CHOOSE to
+  read it. It is an opt-in enforcement surface and an advisory signal, not a
+  protocol rule.
+
+Its value is being a permanent, checkable, machine-readable statement of intent
+that an attacker who later owns the key cannot retract.
+
+### C.6 Test result (real)
+
+Suite: `aerenew/contracts/test/account-retirement.test.js`. Run from
+`aerenew/contracts`:
+
+`npx hardhat test test/account-migrator.test.js test/account-retirement.test.js`
+
+Result on 2026-07-19: 20 passing (9 pre-existing migrator tests, 11 new retirement
+tests). Covered by the new tests: retirement with and without a published
+successor; Falcon-derived successor through the real factory; mismatch guard; the
+latch holds against an attacker who has the key (cannot un-retire, cannot repoint,
+via either entrypoint); retirement is strictly self-scoped so no third party or
+admin can retire another account; no admin surface and no payable function; the
+self-referential successor is rejected; `requireActive` guards correctly; a
+never-retired account reads as a clean zero record.
+
+The "no payable function" assertion was checked against a positive control: the
+same ABI inspection reports 2 payable functions on `AereAccountMigrator` and 0 on
+`AereAccountRetirement`, so the assertion is not passing vacuously.
+
+Deployment status: NOT DEPLOYED. This contract exists in the repository and passes
+its suite. It is not on mainnet 2800 and no transaction was sent. Deploying it is
+founder-gated.
+
+---
+
 ## Files
 
-- `aerenew/contracts/contracts/pqc/AereAccountMigrator.sol` (contract)
-- `aerenew/contracts/test/account-migrator.test.js` (Hardhat suite, 9 passing)
+- `aere-contracts/contracts/pqc/AereAccountMigrator.sol` (contract)
+- `aere-contracts/test/account-migrator.test.js` (Hardhat suite, 9 passing)
+- `aerenew/contracts/contracts/pqc/AereAccountRetirement.sol` (contract, Part C,
+  NOT deployed)
+- `aerenew/contracts/test/account-retirement.test.js` (Hardhat suite, 11 passing)
+- `aere-contracts/contracts/delegation/AereDelegate7702V2.sol` (`executeBatch`,
+  the existing tool for batch allowance revocation; no new contract was written
+  for revocation)
 - `aerenew/pqc-migration-toolkit/` (scanner + derivation + cost simulator)
-- `aerenew/contracts/contracts/pqc/AerePQCAccount.sol`,
+- `aere-contracts/contracts/pqc/AerePQCAccount.sol`,
   `AerePQCAccountFactory.sol`, `AereHybridAuth.sol` (destinations)
 - `aerenew/docs/AERE-POST-QUANTUM-GOVERNANCE.md` (Timelock role grant to a PQC
   threshold account, the governance path for operator authority)

@@ -5,27 +5,27 @@ Constant-cost on-chain verification of a t-of-n POST-QUANTUM committee authoriza
 succinct SP1 proof, exposed as an ERC-4337 path and a portable ERC-7579 validator module.
 
 ### Files (new, no deployed contracts modified)
-- `aerenew/contracts/contracts/mpc/AerePQAggregateVerifier.sol`
-  - `registerCommittee(root, t, n, scheme)` — stores committee (root = commitment to n PQC keys;
+- `aere-contracts/contracts/mpc/AerePQAggregateVerifier.sol`
+  - `registerCommittee(root, t, n, scheme)`, stores committee (root = commitment to n PQC keys;
     keys NOT stored on-chain, so cost stays O(1) in n). Permissionless, no admin, no funds.
-  - `verifyAggregate(committeeId, messageDigest, publicValues, proofBytes)` view — strict fail-closed:
+  - `verifyAggregate(committeeId, messageDigest, publicValues, proofBytes)` view, strict fail-closed:
     binds committeeRoot / t / n / scheme / messageDigest / validCount>=t, then ONE
     `SP1_GATEWAY.verifyProof(pinnedVKey, publicValues, proofBytes)`. Reverts on any mismatch or bad proof.
-  - `tryVerifyAggregate(...)` view — non-reverting bool (try/catch wrap) for 4337/7579 SHOULD-not-revert.
-  - `recordAggregate(...)` — strict verify + provenance attestation event.
+  - `tryVerifyAggregate(...)` view, non-reverting bool (try/catch wrap) for 4337/7579 SHOULD-not-revert.
+  - `recordAggregate(...)`, strict verify + provenance attestation event.
   - Immutable `SP1_GATEWAY` (chain 2800 canonical Succinct gateway 0x9ca479C8…70628) and
     `AGGREGATE_PROGRAM_VKEY` (pinned circuit; registrant cannot swap circuits).
   - Public-values layout (fixed 192 bytes / 6 words):
     `abi.encode(bytes32 committeeRoot, uint256 t, uint256 n, uint256 scheme, bytes32 msgDigest, uint256 validCount)`.
-- `aerenew/contracts/contracts/modular/AerePQAggregateModule.sol`
+- `aere-contracts/contracts/modular/AerePQAggregateModule.sol`
   - ERC-7579 type-1 validator (matches OZ draft-IERC7579 `IERC7579Validator`): `onInstall`/`onUninstall`/
     `isModuleType`, `validateUserOp(PackedUserOperation, bytes32)->uint256` (0/1), and
     `isValidSignatureWithSender(address,bytes32,bytes)->bytes4` (0x1626ba7e / 0xffffffff).
   - Singleton, per-account committee binding keyed by msg.sender (AereSessionKeyValidator pattern).
   - Signature layout: `abi.encode(bytes publicValues, bytes proofBytes)`; malformed => FAILED, no revert.
   - Local PackedUserOperation struct (self-contained, portable to any EVM chain).
-- `aerenew/contracts/test/AerePQAggregate.test.js` — 17 tests.
-- `aerenew/docs/AERE-PQ-AGGREGATE.md` — scheme, gas argument, 4337/7579 portability, Bank28 use case,
+- `aere-contracts/test/AerePQAggregate.test.js`, 17 tests.
+- `aerenew/docs/AERE-PQ-AGGREGATE.md`, scheme, gas argument, 4337/7579 portability, Bank28 use case,
   honest [MEASURE] status.
 
 ## REAL test result

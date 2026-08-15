@@ -21,7 +21,7 @@ New dir: `aerenew/contracts/contracts/erc8004/`
   window + cap + PQC). Settlement routes through the existing AERE402 rail (not redeployed); optional
   SETTLEMENT_EXECUTOR gate.
 
-Test: `aerenew/contracts/test/erc8004-adapters.test.js`
+Test: `aere-contracts/test/erc8004-adapters.test.js`
 Doc:  `aerenew/docs/AERE-ERC8004-X402-CONFORMANCE.md` (mapping table + PQC differentiator + honest status)
 
 ## REAL test result

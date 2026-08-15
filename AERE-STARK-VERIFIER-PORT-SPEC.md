@@ -42,12 +42,34 @@ query indices / grinding IN-CIRCUIT from the transcript, and that closes the loo
 the derived betas/indices, fed into the confirmed (d) verify_query, accept the real FRI ground-truth
 proof and reject a tampered beta (pq-stark/test_challenger.py, PASS=44). Component (e)'s generic quotient
 check reproduces the pinned p3-uni-stark verifier's ACCEPT on two known example AIRs (Fibonacci +
-degree-3 mul) and rejects tampered openings/quotient/alpha (pq-stark/test_air_quotient.py, PASS=18). The
+degree-3 mul) and rejects tampered openings/quotient/alpha (aere-research/pq-stark/test_air_quotient.py, PASS=18). The
 remaining un-ported crypto-core piece is the SP1-recursion-SPECIFIC AIR + vkey binding (part of component
 (e), section 6.2), so the top level STAYS FAIL-CLOSED for real SP1 proofs: with
 StarkConstraints.SP1_RECURSION_AIR_PORTED = false, StarkConstraints.evaluateAtZeta returns UNAVAILABLE at
 the constraint stage, before the query loop and before the single return ACCEPT, so verify() returns
 EMPTY for every real input.
+
+END-TO-END ASSEMBLY (2026-07-19, new): the six confirmed components have now been ASSEMBLED into ONE full
+BabyBear+FRI verify pipeline and run END TO END against a REAL proof, PASS=15/15
+(pq-stark/stark_e2e_reference.py kat). The pipeline (transcript -> observe(trace) -> constraint alpha ->
+observe(quotient) -> zeta -> PCS.verify [FRI batch alpha, verify_shape_and_sample_challenges,
+reduced-opening combination over the input-batch MMCS openings, verify_query, folded==final_poly] -> AIR
+quotient identity) is traced verbatim from the pinned p3-uni-stark verifier.rs + p3-fri two_adic_pcs.rs +
+p3-fri verifier.rs, and it REUSES the six confirmed reference modules (no reimplementation). It ACCEPTS
+two genuine proofs that the pinned p3-uni-stark verifier also accepts (Fibonacci n=8, one quotient chunk;
+degree-3 multiply n=16, two chunks -> multi-matrix input batch + multi-chunk zps), emitted by the new
+pinned extractor pq-stark/e2e-extractor (which asserts the library ACCEPT), and REJECTS every tamper
+(a trace opening, a FRI layer, an input-batch opening, the public values, the final polynomial), plus a
+commitment-swap negative control. The one piece not previously among the six components, the PCS
+reduced-opening combination + top-level transcript threading, is implemented directly from pinned source
+over the confirmed primitives. HONEST SCOPE: the proof verified is a p3-uni-stark EXAMPLE AIR under an
+EXAMPLE FRI config (log_blowup=2, num_queries=28, pow_bits=8), NOT an Aere production circuit and NOT SP1
+6.1.0. STEP-1 finding: Aere has NO standalone BabyBear+FRI STARK circuit (all zk-circuits/* are SP1 guest
+programs on SP1 6.3.1 = Hypercube; p3-uni-stark is only a transitive dep of that stack), so no
+Aere-own-AIR end-to-end KAT is available to run; that (and the SP1 6.1.0 Hypercube retarget) remain
+open, see AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC-SUMMARY.md. This end-to-end assembly does NOT change the
+fail-closed contract: it is offline tooling, does not run in the EVM, and SP1_RECURSION_AIR_PORTED stays
+false, so 0x0AE8 still returns EMPTY for every real input. DO NOT ACTIVATE.
 
 Companion documents (read together):
 - `docs/PQ-STARK-VERIFIER-PRECOMPILE-2026-07-18.md` (design, encoding, soundness, gas).
@@ -471,7 +493,7 @@ Interface (implemented).
 - Still NOT on the real path: `bind_vk(vkey_digest, preprocessed_commitment)` and the SP1 recursion
   AIR constraint evaluator (part 2 below).
 
-CONFORMANCE CONFIRMED (`pq-stark/test_air_quotient.py`, ran 2026-07-19, PASS=18 FAIL=0, Python + Node +
+CONFORMANCE CONFIRMED (`aere-research/pq-stark/test_air_quotient.py`, ran 2026-07-19, PASS=18 FAIL=0, Python + Node +
 standalone Java byte-identical). The pinned crates `p3-uni-stark` / `p3-air` / `p3-baby-bear` /
 `p3-commit` 0.4.3-succinct (checksums `fc3dfdeb...` / `d3a5de20...` / `d69e6e9a...` / `50acacc7...`, the
 last two byte-identical to the Poseidon2/MMCS components) were executed via cargo
@@ -485,7 +507,7 @@ by replaying the verifier's exact transcript prefix:
   quotient chunks (log_quotient_degree = 1), so it exercises the split-domain `zps` product.
 The generic reference reproduces the library ACCEPT on both (the identity holds) and REJECTS three tamper
 variants per case: a corrupted trace opening, a wrong quotient chunk, a wrong alpha. Full vectors are in
-`pq-stark/air_quotient_ground_truth.json` and `../results/kat-results-air-quotient.json`. The extractor's
+`aere-research/pq-stark/air_quotient_ground_truth.json` and `../results/kat-results-air-quotient.json`. The extractor's
 `perm_zeros` equals the confirmed Poseidon2 "zeros" vector and its `val_generator` equals 31, tying the
 ground truth to the confirmed sub-components.
 

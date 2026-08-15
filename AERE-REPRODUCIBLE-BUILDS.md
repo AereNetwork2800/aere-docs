@@ -199,8 +199,8 @@ build hashes; they are not yet wired into the manifest the verify script fetches
 
 ### 2.6 The on-chain binary-commitment registry
 
-**`aerenew/contracts/contracts/validators/AereValidatorManifest.sol`** [REAL] (with
-`aerenew/contracts/test/validator-manifest.test.js`). A no-admin Solidity contract where each
+**`aere-contracts/contracts/validators/AereValidatorManifest.sol`** [REAL] (with
+`aere-contracts/test/validator-manifest.test.js`). A no-admin Solidity contract where each
 validator's own QBFT signer key declares the SHA256 `binaryDigest` of the Besu image it runs plus a
 `manifestUri` (typically the published `.well-known/besu-image-digest`), an operator label, and a
 region. Commitments are keyed by signer with a monotonic serial and full event history; there is no
@@ -296,7 +296,7 @@ result matches what is deployed on chain 2800 via `eth_getCode`.
 - Global compiler `solc 0.8.23`, `optimizer.enabled = true`, `optimizer.runs = 1` (runs=1 chosen for
   contract-size headroom, documented in-file), `viaIR = true`. Default EVM version is shanghai for
   0.8.23.
-- One per-file override: `contracts/AereCancunCanary.sol` compiles with `solc 0.8.24`,
+- One per-file override: `aere-contracts/contracts/AereCancunCanary.sol` compiles with `solc 0.8.24`,
   `optimizer.runs = 200`, `evmVersion = "cancun"`. Every other contract stays on 0.8.23 so its
   bytecode is untouched by the canary.
 
@@ -472,7 +472,7 @@ bash setup-fork.sh     # clones besu@d2032017, overlays fork EVM, adds 0x0AE6/0x
 bash build-dist.sh     # ./gradlew :besu:installDist -x test (one full build)
 ```
 
-[MEASURE: heavy Linux-only build, targets `$BESU_HOME` on a scratch box. Not run here, and never on
+[MEASURE: heavy Linux-only build, targets a Besu build tree on a scratch box. Not run here, and never on
 the live infra box, which runs production services. Publish the resulting `bin/besu` and jar SHA256
 values and compare against `combined-fork-binary/BUILD_INFO.txt`.]
 

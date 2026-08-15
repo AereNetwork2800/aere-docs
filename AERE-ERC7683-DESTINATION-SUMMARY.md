@@ -2,9 +2,9 @@
 
 ## What was built (all new files, deployed origin contracts untouched)
 
-1. `aerenew/contracts/contracts/intents/AereDestinationSettler.sol`
+1. `aere-contracts/contracts/intents/AereDestinationSettler.sol`
    - Implements ERC-7683 `IDestinationSettler.fill(bytes32 orderId, bytes originData, bytes fillerData)`
-     from the existing `contracts/intents/IERC7683.sol` (reused, not redefined).
+     from the existing `aere-contracts/contracts/intents/IERC7683.sol` (reused, not redefined).
    - A solver (msg.sender = filler) delivers the promised output straight to the recipient
      on Aere via OpenZeppelin SafeERC20 (no custody), records the fill, emits `Filled`.
    - `originData` = the origin's declared output leg, matching AereSpokePool `_buildResolved`:
@@ -20,7 +20,7 @@
 
 2. Finality / repayment wiring (real reference, not a live cross-chain claim):
    - Declares `IAereQbftFinalityLightClient` matching the deployed
-     `contracts/interop/AereZkQbftLightClient.sol` (0xCaDA54FA...6488): the SP1 Groth16
+     `aere-contracts/contracts/interop/AereZkQbftLightClient.sol` (0xCaDA54FA...6488): the SP1 Groth16
      QBFT-finality prover (guest `qbft-lightclient-guest`, quorum ceil(2N/3) = 5-of-7).
    - `FILLED_EVENT_SIG` + `Filled` log + `fillCommitment` are the on-chain surface an
      origin-side `AereOutboundVerifierV2`-style verifier consumes: it proves the `Filled`
@@ -29,7 +29,7 @@
    - The light client is deployed on the consuming/origin chain (Aere is native on Aere),
      so the settler does NOT call it on-chain; documented, not faked.
 
-3. `aerenew/contracts/test/destination-settler.test.js` - RAN, 4 passing:
+3. `aere-contracts/test/destination-settler.test.js` - RAN, 4 passing:
    - valid fill: delivers output, records fill, emits Filled, fillCommitment matches
    - duplicate fill reverts (AlreadyFilled)
    - mismatched-output reverts (OutputMismatch) - tested short amount, wrong recipient, wrong token

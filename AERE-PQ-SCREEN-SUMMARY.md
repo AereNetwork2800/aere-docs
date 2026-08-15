@@ -6,10 +6,10 @@ stack (AereZKScreen, AereCompliancePool, AereSanctionsRegistry, AerePQCKeyRegist
 any deployed contract. Three new contracts + 1 test + 1 doc.
 
 ### Files (all new)
-- `aerenew/contracts/contracts/compliance/AereTrustRegistry.sol`
-- `aerenew/contracts/contracts/compliance/AereVerifiableCredential.sol`
-- `aerenew/contracts/contracts/compliance/AereBitstringStatusList.sol`
-- `aerenew/contracts/test/aere-pq-screen.test.js`
+- `aere-contracts/contracts/compliance/AereTrustRegistry.sol`
+- `aere-contracts/contracts/compliance/AereVerifiableCredential.sol`
+- `aere-contracts/contracts/compliance/AereBitstringStatusList.sol`
+- `aere-contracts/test/aere-pq-screen.test.js`
 - `aerenew/docs/AERE-PQ-SCREEN.md`
 
 ### 1. AereTrustRegistry (federated accredited issuers, eIDAS-2.0-in-spirit)

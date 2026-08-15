@@ -19,7 +19,7 @@ A second implementation team should be able to take a stock Besu (or a stock Net
 **Honesty conventions used throughout.**
 
 - A value that is directly sourceable from the repository, an AIP, or the live chain is stated plainly.
-- A value that could not be confirmed from a primary source in the repository at authoring time carries an explicit **[VERIFY: ...]** note for a human to close before external publication. Section 8 collects every such flag.
+- A value that could not be confirmed from a primary source in the repository at authoring time carries an explicit **[VERIFY: ...]** note. Such a note is a permanent, deliberate disclosure that the value is **NOT MEASURED**. It is published as it stands, it does not block publication, and it is closed only by a measurement, never by deletion. The consolidated [VERIFY] register near the end of this document (Section 11) collects every such flag, and the full rule is `VERIFY-POLICY.md` at the root of this repository.
 - The **post-quantum scope boundary is absolute and repeated because it is the single most common thing to get wrong about Aere**: the post-quantum precompiles are an application-layer and account-layer verification surface. Consensus on Aere is classical secp256k1 ECDSA under QBFT. The on-chain zero-knowledge verifiers are classical BN254 pairing checks. **Aere consensus is not post-quantum, and this document never claims that it is.**
 
 **Typographic note.** This specification avoids em-dashes in prose. Ranges and address bands use `..` (for example `0x0AE1..0x0AE5`). Field layouts in fenced blocks and tables use their own syntax.
@@ -73,11 +73,11 @@ Anywhere this document is silent, the referenced upstream is authoritative.
 
 The primary Aere sources this specification draws from, all in the repository:
 
-- `aerenew/aips/AIP-3.md` (block period), `AIP-4.md` (PQC verifier suite and account layer), `AIP-7.md` (the AerePQC hard-fork activation).
-- `aerenew/research/aip-draft-pqc-precompiles.md` (the precompile mechanism specification, including the as-shipped reconciliation of malformed-input behavior).
-- `aerenew/contracts/contracts/pqc/AerePQCAttestation.sol` (the on-chain consuming contract that builds the exact precompile input; the authoritative byte-layout oracle for the live `0x0AE1..0x0AE4` precompiles, whose native source lives in the gold binary rather than the repository).
+- `aere-research/aips/AIP-3.md` (block period), `AIP-4.md` (PQC verifier suite and account layer), `AIP-7.md` (the AerePQC hard-fork activation).
+- `aere-research/research/aip-draft-pqc-precompiles.md` (the precompile mechanism specification, including the as-shipped reconciliation of malformed-input behavior).
+- `aere-contracts/contracts/pqc/AerePQCAttestation.sol` (the on-chain consuming contract that builds the exact precompile input; the authoritative byte-layout oracle for the live `0x0AE1..0x0AE4` precompiles, whose native source lives in the gold binary rather than the repository).
 - `aerenew/pqc-fork/precompiles/*.java` (the source of the non-live `0x0AE6`, `0x0AE7`, and the `0x0AE8` skeleton).
-- `aerenew/contracts/contracts/AereCoinbaseSplitterV2.sol` and `aerenew/contracts/contracts/sink/AereSink.sol` (burn and routing).
+- `aere-contracts/contracts/AereCoinbaseSplitterV2.sol` and `aere-contracts/contracts/sink/AereSink.sol` (burn and routing).
 - `aerenew/docs/AERE-EIP-COMPATIBILITY-MATRIX.md`, `AERE-ENGINEERING-SECURITY-SPEC.md`, `AERE-ARCHITECTURE-MAP.md`.
 - `aere-genesis-current.json` (the genesis config).
 
@@ -120,10 +120,33 @@ Aere runs a shorter block period than Ethereum, and it changed once mid-chain vi
 
 | Epoch | Block range | Target period | Mechanism |
 |---|---|---|---|
-| Genesis era | block 0 .. 2,138,450 | 1,000 ms | genesis `config.qbft.blockperiodseconds = 1` |
-| Sub-second era | block 2,138,451 onward | 500 ms | QBFT `transitions.qbft` entry `{ "block": 2138451, "xblockperiodmilliseconds": 500 }` |
+| Genesis era | block 0 .. 2,137,651 | 1,000 ms | genesis `config.qbft.blockperiodseconds = 1` |
+| Sub-second era | block 2,137,652 onward | 500 ms | `config.transitions.qbft` entry `{ "block": 2137652, "xblockperiodmilliseconds": 500 }` |
 
-The transition key is `xblockperiodmilliseconds` (milliseconds), distinct from the seconds-based `blockperiodseconds` used for the initial value. State, balances, code, and the validator set were unchanged across the transition. Block intervals before 2,138,451 are approximately 1000 ms and after are approximately 500 ms, verifiable by `eth_getBlockByNumber` timestamp deltas. (Source: `AIP-3`.)
+<!-- QBFT-TRANSITION-CANONICAL path=config.transitions.qbft key=xblockperiodmilliseconds block=2137652 value=500 -->
+
+```json
+{
+  "config": {
+    "qbft": { "blockperiodseconds": 1, "epochlength": 30000, "requesttimeoutseconds": 4 },
+    "transitions": {
+      "qbft": [
+        { "block": 2137652, "xblockperiodmilliseconds": 500 }
+      ]
+    }
+  }
+}
+```
+
+Three details are easy to get wrong and all three are load bearing.
+
+1. **Path.** The transition array lives at `config.transitions.qbft`, a sibling of `config.qbft`, not inside it. Besu reads the key `transitions` from the config root (`JsonGenesisConfigOptions.java:47`) and then the sub key `qbft` (`TransitionsConfigOptions.getQbftForks()`). A `transitions` array placed inside `config.qbft` is never read, parses without error, and is silently inert.
+2. **Key.** The key is `xblockperiodmilliseconds`, with the `x` prefix, which marks it experimental in Besu (`BftFork.java:48`). The unprefixed `blockperiodmilliseconds` is not a Besu key and is silently ignored.
+3. **Block number.** `2137652` is the first block on chain 2800 whose timestamp equals its parent's, which is only possible once the millisecond period is in force. A node whose transition is configured at any block *later* than 2,137,652 still has a one second minimum period at block 2,137,652, applies `TimestampMoreRecentThanParent` (`QbftBlockHeaderValidationRulesetFactory.java:80-83`), and **rejects that block**, halting the sync.
+
+State, balances, code, and the validator set were unchanged across the transition. Block intervals before 2,137,652 are 1,000 ms and settle to approximately 500 ms shortly after, verifiable by `eth_getBlockByNumber` timestamp deltas. Full evidence, including the Besu source citations and the live measurement: `aerenew/docs/TRANZITIA-QBFT-SETTLED-2026-07-20.md`. (Source: `AIP-3`.)
+
+**Erratum, 2026-07-20.** Earlier revisions of this section gave the transition block as `2,138,451`. The path and the key were right; the block number was wrong. Measurement of live block timestamps shows the one second cadence ends at 2,137,651, not 2,138,450. The value 2,138,451 is still present in the genesis file the live RPC node runs, which means that file cannot re-validate history from block zero. See the settled document for the consequence.
 
 Finality is deterministic and single-slot: a committed block is final when produced (Section 3). "Sub-second finality" therefore means approximately 0.5 s worst-case inclusion-to-final latency in the sub-second era, not a probabilistic confirmation depth.
 
@@ -136,7 +159,9 @@ Finality is deterministic and single-slot: a committed block is final when produ
 
 **The ambiguity, stated plainly.** The genesis declares a block gas limit of 2^53 − 1, which is not a meaningful economic block target; it is an effectively unbounded ceiling. Besu adjusts the block gas limit from the parent by at most 1/1024 per block (standard Ethereum block-gas-limit dynamics), so the *operative* block gas limit on the live chain is whatever the validators have converged the header field to since genesis, not the genesis 2^53 − 1 literally. The *binding* per-transaction constraint that matters for protocol design is the EIP-7825 cap of 2^24, which is identical to Ethereum L1 and is the reason the PQC precompiles (Section 4) exist at all. A reimplementer MUST set the genesis `gasLimit` field to `0x1fffffffffffff` to match block-0 hashing, and MUST enforce EIP-7825 per-transaction. The effective per-block gas limit on the live chain head is an operational value, not a genesis constant.
 
-[VERIFY: the operative block gas limit on the live chain 2800 head (the header `gasLimit` field at recent heights), since genesis declares 2^53 − 1 but Besu block-gas-limit dynamics may have moved the operative value; confirm against `eth_getBlockByNumber("latest")`.]
+**CLOSED by measurement 2026-08-01.** `eth_getBlockByNumber("latest")` on `https://rpc.aere.network` at head block 11,810,041 returns `gasLimit` = `0x1fffffffffffff` = 9,007,199,254,740,991, **identical to the genesis value**. Besu's 1/1024-per-block dynamics have not moved it in 11.8 million blocks, because nothing has ever pushed against it. So the operative block gas limit and the genesis constant are the same number today, and the paragraph above should be read as a statement about what *could* drift rather than what has.
+
+One consequence is worth stating because it cuts the other way. The per-transaction EIP-7825 cap of 2^24 named above is **NOT MEASURED** and this document should not lean on it. We could not confirm it by reading: an `eth_call` carrying gas `0x2000000` (33,554,432, above the stated cap) succeeded without error, and `eth_estimateGas` does not discriminate. The only conclusive probe is a transaction above the cap, which we do not send. And because the header limit is 9.0 quadrillion, the cap cannot be inferred from the block limit either. A reimplementer MUST still enforce EIP-7825 per-transaction to match Ethereum L1 semantics; what we cannot currently do is *demonstrate* from chain reads that the live node enforces it.
 
 ### 2.4 QBFT consensus parameters
 
@@ -161,7 +186,7 @@ Genesis QBFT config (from `aere-genesis-current.json`):
 }
 ```
 
-The live chain additionally carries the block-2,138,451 `xblockperiodmilliseconds: 500` transition (Section 2.2). The `aere-genesis-current.json` file in the repository is a base config that does not itself carry the block-period transition or the Cancun/Prague/Osaka/futureEips fork-time fields; those are part of the running client's chain configuration and are enumerated in Section 2.5. A reimplementer must merge the transition and fork times into the config as specified.
+The live chain additionally carries the block-2,137,652 `xblockperiodmilliseconds: 500` transition (Section 2.2). The `aere-genesis-current.json` file in the repository is a base config that does not itself carry the block-period transition or the Cancun/Prague/Osaka/futureEips fork-time fields; those are part of the running client's chain configuration and are enumerated in Section 2.5. A reimplementer must merge the transition and fork times into the config as specified.
 
 [VERIFY: whether the authoritative running genesis/config on chain 2800 carries the Cancun/Prague/Osaka/futureEips time fields inline (they are absent from `aere-genesis-current.json` in the repo but are required to reproduce the fork schedule in Section 2.5).]
 
@@ -172,14 +197,25 @@ Aere tracks Ethereum's hard forks so that its EVM surface matches mainnet at the
 | Ethereum fork | Aere activation | Gate | Note |
 |---|---|---|---|
 | London, Shanghai | Genesis (block 0) | `londonBlock: 0`, `shanghaiTime: 0` | Active from genesis. |
-| Cancun + Prague (Pectra) | Block 2,075,363 | `cancunTime == pragueTime == 1780189051` | Cancun and Prague share one activation instant on Aere. |
-| Osaka (Fusaka) | Block 2,106,606 | `osakaTime == 1780220351` | RIP-7951 P-256 at `0x100` active from here. |
-| AerePQC milestone | Block 9,189,161 | Besu `futureEipsTime == 1783820272` (2026-07-12 01:37:52 UTC) | PQC precompiles `0x0AE1..0x0AE5` + EIP-2935 write path + EIP-7939. |
-| Base-fee floor | Block 10,141,734 | client flag `aere.basefee.floor.forkBlock` | 1-Gwei EIP-1559 base-fee floor (Section 5.1). |
+| Cancun + Prague (Pectra) | **Block 2,075,341** *(measured)* | `cancunTime == pragueTime == 1780189051` | Cancun and Prague share one activation instant on Aere. |
+| Osaka (Fusaka) | **Block 2,106,597** *(measured)* | `osakaTime == 1780220351` | EIP-7951 P-256 at `0x100` active from here. |
+| AerePQC milestone | **Block 9,189,161** *(measured)* | Besu `futureEipsTime == 1783820272` (2026-07-12 01:37:52 UTC) | PQC precompiles `0x0AE1..0x0AE5` + EIP-2935 write path + EIP-7939. |
+| Base-fee floor | **Block 10,141,734** *(measured)* | client flag `aere.basefee.floor.forkBlock` | 1-Gwei EIP-1559 base-fee floor (Section 5.1). |
 
-The Cancun/Prague/Osaka activations are gated by timestamp in the config, so the block heights 2,075,363 and 2,106,606 are the observed first-block-past-timestamp and should be confirmed against the live head history.
+The Cancun/Prague/Osaka activations are gated by timestamp, not by block number, so the block heights are an observation about when a timestamp was crossed and must be read off the chain rather than assumed.
 
-[VERIFY: block heights 2,075,363 (Pectra) and 2,106,606 (Osaka) against the live chain head history; the config gates these by timestamp, not block number.]
+**Correction (2026-07-19).** This table previously read **2,075,363** (Pectra) and **2,106,606** (Osaka). Both were wrong. The correct heights were established by binary-searching the live chain for the first block whose timestamp reaches each activation instant, read-only against `https://rpc.aere.network`:
+
+| Block | Timestamp | `requestsHash` / Cancun header fields |
+|---|---|---|
+| 2,075,340 | 1780189050 | **absent** |
+| **2,075,341** | **1780189051** (`pragueTime`) | **present** (`requestsHash = sha256("")`, `blobGasUsed`, `excessBlobGas`, `parentBeaconBlockRoot`) |
+| 2,106,596 | 1780220350 | present |
+| **2,106,597** | **1780220351** (`osakaTime`) | present |
+
+Two independent signals agree at the Pectra boundary: 2,075,341 is both the first block whose timestamp reaches `pragueTime` and the first block to carry the Cancun/Prague header fields at all (block 2,075,340 carries none of them). The previously published 2,075,363 and 2,106,606 are 22 and 9 blocks late respectively. These heights now agree with `AERE-EIP-COMPATIBILITY-MATRIX.md`, which had already been corrected.
+
+The AerePQC milestone height 9,189,161 was confirmed by the same binary search (first block with timestamp >= `futureEipsTime = 1783820272`), and the base-fee floor block 10,141,734 was confirmed directly from block base fees (7 wei at 10,141,733, 1,000,000,000 wei at 10,141,734). Block heights on this chain are not a stable API; they are recorded only because they are useful for locating a boundary in an explorer.
 
 ---
 
@@ -236,7 +272,7 @@ These follow from the QBFT quorum math and the locking property, plus the fault-
 
 ### 3.5 Block-period transition as a consensus config rule
 
-The only Aere-specific consensus *rule* beyond parameters is the timed block-period transition (Section 2.2), which a reimplementer must apply: from block 2,138,451 the QBFT block period is 500 ms rather than the genesis 1000 ms. This is a Besu QBFT `transitions` entry, applied automatically by any node synced from genesis against the correct config. It changes timing only and does not alter QBFT's fault tolerance.
+The only Aere-specific consensus *rule* beyond parameters is the timed block-period transition (Section 2.2), which a reimplementer must apply: from block 2,137,652 the QBFT block period is 500 ms rather than the genesis 1000 ms. This is a Besu QBFT `transitions` entry, applied automatically by any node synced from genesis against the correct config. It changes timing only and does not alter QBFT's fault tolerance.
 
 ### 3.6 A note on base-fee validation under QBFT
 
@@ -263,7 +299,7 @@ These conventions apply to all five live verify/hash precompiles and are the *as
 - **Malformed is indistinguishable from invalid.** Because malformed input returns the same `0x00..00` word as a non-verifying signature, a consuming contract MUST validate field lengths itself and MUST NOT rely on a revert to detect malformed input. Integrating contracts treat a zero word or empty output as "not verified".
 - **Pre-activation behavior.** Before block 9,189,161 the band addresses were empty accounts; a `CALL`/`STATICCALL` to any of them succeeded with empty return data (an empty-account call). A consuming contract's length check therefore fails safely on a pre-fork or unforked node, so a stale caller can never record a false positive. Integrators SHOULD gate precompile use on chain height past the activation block, not on probing.
 - **Determinism.** Each precompile is a pure function of its input bytes. It reads no chain state, no block context, and no nondeterministic source. Verification is integer-only (Falcon verification uses the integer HashToPoint, integer NTT, and integer norm check; it never touches the floating-point Falcon signing path). All nodes run an identical client build, so all nodes compute the identical result and gas charge.
-- **Implementation boundary.** Each precompile is a thin adapter that parses the packed input, invokes the audited Bouncy Castle 1.83 (`bcprov-jdk18on-1.83.jar`) BCPQC verifier already on the client classpath (behind a dedicated classloader-isolation boundary so BC 1.83 cannot collide with the older Bouncy Castle Besu bundles), and encodes the result. There is zero new hand-rolled cryptography. The pure-Solidity verifiers in `aerenew/contracts/contracts/pqc/` are the differential oracle, not the security boundary.
+- **Implementation boundary.** Each precompile is a thin adapter that parses the packed input, invokes the Bouncy Castle 1.83 (`bcprov-jdk18on-1.83.jar`) BCPQC verifier already on the client classpath (behind a dedicated classloader-isolation boundary so BC 1.83 cannot collide with the older Bouncy Castle Besu bundles), and encodes the result. There is zero new hand-rolled cryptography. The pure-Solidity verifiers in `aerenew/contracts/contracts/pqc/` are the differential oracle, not the security boundary. Bouncy Castle here is a pinned dependency validated by us against official NIST vectors, not an audited one: see `AERE-NIST-VALIDATION-STATUS.md` section 3.4.
 
 **Authoritative byte-layout source.** The native source of `0x0AE1..0x0AE5` lives in the gold binary (fork commit `c8d2ef9`, "AERE PQC fork baseline (0x0AE1-0x0AE5)"), not in the repository. The byte-exact input layout the live precompiles parse is therefore drawn from the on-chain consuming contract `AerePQCAttestation.sol` (which builds inputs the live precompiles accept, proven by a real on-chain attestation) and the committed conformance KAT vectors. The layouts in Sections 4.2 through 4.4 are as built by `AerePQCAttestation._buildInput` and are the reference a reimplementer should match, with the KAT vectors as the differential oracle.
 
@@ -408,15 +444,17 @@ Live confirmation (2026-07-18):
 - `outLen = 64`, data `abc` returns 64 bytes whose first 32 bytes match the `outLen = 32` result (confirming squeezing).
 - The draft 4-byte framing `0x00000020616263` returns `0x` (empty), not parsed under the shipped encoding.
 
-**Gas.** Per-word charge over the data processed plus output, matching the shape of `KECCAK256`:
+**Gas.** Per-word charge over the data processed plus output, matching the shape of `KECCAK256`. The data length and the output length are each rounded up to whole words **separately**, then added:
 
 ```
-words = ceil((len(data) + outLen) / 32)
+words = ceil(len(data) / 32) + ceil(outLen / 32)
 gas   = SHAKE_BASE + SHAKE_WORD * words
       = 60 + 12 * words
 ```
 
-`SHAKE_BASE = 60` (fixed base, matching the `SHA256` precompile base at `0x02`); `SHAKE_WORD = 12` gas per 32-byte word. A standalone SHAKE256 verify-and-record transaction measured 21,470 gas (0.13% of the cap). An implementation MAY impose an `outLen` upper bound as a chain constant to bound worst-case work.
+> **Correction (2026-07-19).** This section previously specified `words = ceil((len(data) + outLen) / 32)`, adding the two lengths *before* rounding. That is not what the chain does. Besu, the canonical client that produced every block on chain 2800, rounds each length up separately. Established by measuring `0x0AE5` on live mainnet 2800 across 56 input shapes and fitting both models with no hypothesis assumed: separate-words reproduces 56/56 exactly (SSE 0); combined-words reproduces 47/56 (SSE 1296). The forms diverge exactly when `len(data) mod 32` and `outLen mod 32` are both nonzero. This is a normative specification clause, so the prior text would have put the spec in direct contradiction with the running implementation.
+
+`SHAKE_BASE = 60` (fixed base, matching the `SHA256` precompile base at `0x02`); `SHAKE_WORD = 12` gas per 32-byte word. Both constants re-measured on live mainnet 2800 on 2026-07-19 and confirmed. A standalone SHAKE256 verify-and-record transaction measured 21,470 gas (0.13% of the cap) **on the isolated scratch fork, chain 28099, not on mainnet 2800; no transaction hash is recorded for it**. An implementation MAY impose an `outLen` upper bound as a chain constant to bound worst-case work.
 
 [VERIFY: whether the live `0x0AE5` enforces an `outLen` upper bound, and if so its value; the design allowed an optional chain-constant bound but the shipped bound (if any) is not sourced in the repository.]
 
@@ -431,13 +469,15 @@ The AerePQC fork activates the native EIP-2935 history-storage system contract.
 - **Reach.** At the 500 ms block period, 8191 blocks is approximately 68 minutes of trustless lookback, versus the approximately 128 seconds the 256-block `BLOCKHASH` opcode gives (which remains available and unchanged).
 - **Deployment provenance.** The system contract's runtime bytecode is byte-identical to Ethereum's Pectra deployment and was deployed post-genesis via the canonical keyless "Nick's method" transaction `0x67139a552b0d3fffc30c0fa7d0c20d42144138c8fe07fc5691f09c1cce632e15` (mined at block 9,182,379, status 1), so the block-0 state root is unchanged. `eth_getCode` at the address returns the canonical Pectra runtime, which encodes the 8191-block ring buffer.
 
-Nominal Pectra parity lists EIP-2935 from block 2,075,363, but the system contract was not populated on mainnet until the write path shipped in the AerePQC fork at block 9,189,161; from that block the window is live.
+Nominal Pectra parity lists EIP-2935 from block 2,075,341, but the system contract was not populated on mainnet until the write path shipped in the AerePQC fork at block 9,189,161; from that block the window is live.
 
 ### 4.7 EIP-7939 (CLZ opcode)
 
 The AerePQC milestone also activates the EIP-7939 `CLZ` (count leading zeros) opcode. It is a standard Fusaka-era opcode; on Aere it activated at the post-Osaka AerePQC milestone (block 9,189,161) rather than at the Osaka boundary, and the live EIP-2124 fork id folds this in.
 
-[VERIFY: that EIP-7939 CLZ activated at the AerePQC milestone block 9,189,161 specifically, and not at Osaka (block 2,106,606); confirm against the live fork schedule. The Nethermind live-sync fork-id mirror maps it to the post-Osaka boundary.]
+The `CLZ` opcode is confirmed live at the current head: a state-override `eth_call` executing `PUSH1 0x01; CLZ` returns 255 and `PUSH0; CLZ` returns 256, both correct per EIP-7939 (measured 2026-07-19).
+
+[VERIFY: the activation *height* for EIP-7939 specifically (AerePQC milestone block 9,189,161 versus Osaka block 2,106,597). CLZ is confirmed present at head, but the boundary itself is not probeable by `eth_call` because the public RPC has pruned state at that height. The Nethermind live-sync fork-id mirror maps it to the post-Osaka boundary.]
 
 ### 4.8 Precompiles built but NOT live on mainnet (specified for completeness)
 
@@ -507,7 +547,21 @@ Aere makes two distinct, deliberately separated changes in the fee area. One is 
 
 Activation was clean: base fee 7 wei at block 10,141,733 becomes 1 Gwei at 10,141,734 and stays 1 Gwei; the fork-block hash was identical across the public RPC and the second RPC (no split); N = 7 held with no halt. (Source: memory `rpc_basefee_honesty_fix`; runbook `aerenew/docs/BASEFEE-FLOOR-FORK-RUNBOOK-2026-07-17.md`.)
 
-[VERIFY: EIP-1559 base-fee *disposal* on chain 2800, that is whether the 1559 base fee is protocol-burned as on Ethereum or credited. The documented Aere "burn" is the separate validator-reward cut of Section 5.2, so the base-fee disposal itself should be stated precisely before publication.]
+**Exact clamp (the part a reimplementer must match).** The floor is a single helper applied at every base-fee return path of the EIP-1559 recurrence. Because the mainnet ruleset calls the same `computeBaseFee` both to *produce* and to *validate* a block's base fee, the one clamp covers both directions:
+
+```java
+private Wei applyAereBaseFeeFloor(final long blockNumber, final Wei fee) {
+  if (blockNumber >= AERE_BASEFEE_FLOOR_FORK_BLOCK
+      && !fee.greaterOrEqualThan(AERE_BASEFEE_FLOOR_VALUE)) {
+    return AERE_BASEFEE_FLOOR_VALUE;
+  }
+  return fee;
+}
+```
+
+with `AERE_BASEFEE_FLOOR_FORK_BLOCK = 10141734` and `AERE_BASEFEE_FLOOR_VALUE = 1000000000` (1 Gwei), applied at the three exits of `computeBaseFee(blockNumber, parentBaseFee, parentGasUsed, targetGasUsed)`. Equivalently, `baseFee(B) = max(baseFee_1559(parent), 10^9)` for `number(B) >= 10,141,734` and the unmodified `baseFee_1559(parent)` otherwise. The two driving values are client system properties whose defaults are dormant (`forkBlock = Long.MAX_VALUE`, so the floor is never active), which is why the pre-fork build is byte-identical to stock and every historical block below 10,141,734 still validates with its original sub-Gwei base fee. (Source: runbook `aerenew/basefee-floor-dryrun/basefee-floor.diff`, §2 of the runbook.)
+
+[VERIFY (narrowed by measurement 2026-07-19): EIP-1559 base-fee *disposal* on chain 2800. **Ruled out: the base fee is not credited to the coinbase.** Measured on block 10,141,734+ era block 10,487,561 (1 transaction, `gasUsed` 22,474, `effectiveGasPrice` 1 Gwei == `baseFeePerGas`, so the priority tip was zero): the coinbase balance delta across that block was **exactly 0 wei**, whereas crediting the base fee would have moved 22,474,000,000,000 wei. Because the tip happened to be zero, this measurement cannot by itself separate "protocol-burned" from "routed elsewhere" -- both predict a zero coinbase delta. Completing the distinction needs a block containing a transaction with a nonzero priority tip and unpruned state; the chain is currently quiet (no logs in the last 5,000 blocks) and the one historical tipped transaction found, `0xb659...9ec1` at block 9,200,542 (tip 0.1 Gwei), sits below the public RPC's state-pruning horizon so its balances cannot be read. The documented Aere "burn" remains the separate validator-reward cut of Section 5.2 either way.]
 
 ### 5.2 The validator-reward-cut burn (application layer)
 
@@ -532,7 +586,9 @@ Rules a reimplementer must honor:
 - No owner, no admin, no governance role; no `setBucket`, `setRecipient`, `setRouter`, or `pause`.
 - Bucket recipients (`BURN_VAULT`, `sAERE_VAULT`) set at deploy, immutable.
 - Bucket basis-point splits set at deploy, immutable, and the constructor reverts unless they sum to exactly 10000.
-- The three buckets are: (1) BURN (extra burn at the burn vault), (2) BUYBACK-AND-BURN (non-AERE fees swapped to AERE and burned), (3) STAKER-YIELD (transferred to the sAERE ERC-4626 vault, lifting the exchange rate).
+- The three buckets are: (1) BURN (extra burn at the burn vault), (2) BUYBACK-AND-BURN (non-AERE fees swapped to AERE and burned), (3) STAKER-YIELD (transferred to the sAERE ERC-4626 vault, lifting the exchange rate). Their basis-point split is set at deploy and immutable; the live split is `BURN_BPS = 1500` (15%), `BUYBACK_BPS = 4000` (40%), `STAKER_YIELD_BPS = 4500` (45%), and the constructor reverts unless `BURN_BPS + BUYBACK_BPS + STAKER_YIELD_BPS == 10000`. Because buckets (1) and (2) both destroy AERE, 55% of every amount routed through the sink is burned and 45% lifts the staking exchange rate. (Live split source: `sdk-js/src/addresses.ts` "Immutable 3-bucket router 15/40/45"; bucket semantics and the sum-to-10000 constructor guard: `aere-contracts/contracts/sink/AereSink.sol`.)
+- Combined effect (stated mechanically to avoid over-counting): the splitter burns 37.5% of the reward directly and routes 15% to the sink; 55% of that sink share is burned (15% + 40%) and 45% lifts the staking rate. The precise net burned fraction of a validator reward is therefore `0.375 + 0.15 x 0.55 = 0.45750` (about 45.75%), moving with the Foundation-settable splitter `sinkBps`/`burnBps` within their caps. Note: the `AereCoinbaseSplitterV2` source comment characterizes the net deflation more loosely as "~52.5%" by counting the entire 15% sink bucket as burn; the 45.75% figure here is the precise value once the sink's 45% staker-yield portion is excluded. Either way this is an application-layer flow, not a consensus base-fee burn.
+- When the input token is AERE, buckets (1) and (2) settle as a single transfer to the burn vault and bucket (3) transfers to the sAERE vault (with a best-effort `sync()` ping to start the anti-sandwich drip). When the input is a non-AERE token, each portion is swapped to AERE via a Uniswap-V2-style router along path `[token, AERE]` with an oracle-derived `amountOutMin` floor (sandwich-resistant); a failed swap leaves the portion as re-flushable dust rather than reverting the whole flush.
 - `AereSink` does not custody funds across calls; every `flush(token, amount)` fully dispatches into the three buckets. Residual dust (up to 2 wei per call from integer rounding) is re-flushable by a permissionless `sweepDust()`.
 
 **Burn vault: `AereFeeBurnVault`.** No withdraw function and no admin escape hatch; value routed here is unrecoverable by construction.
@@ -579,11 +635,21 @@ Status vocabulary: **Supported** (matches Ethereum), **Partial** (present but ma
 6. **Validator-lifecycle requests (6110/7002/7251/7685) have no beacon consumer** (validator set is QBFT-managed).
 7. **EIP-2935 became functionally live at the AerePQC fork (block 9,189,161), not at Pectra**.
 
-[VERIFY: that the AerePQC `futureEips` milestone (futureEipsTime = 1783820272, block 9,189,161) does NOT enable the EOF opcode set or EIP-3540/3670 container validation. Corroborating evidence (served genesis config, the Nethermind fork-id mirror, and the engineering spec) indicates EOF is off, but this milestone rides Besu's `futureEips` key, which in stock Besu is EOF's staging ground, so the fork build's spec definition should be inspected to close the loop.]
+**EOF is OFF, closed by measurement 2026-07-19.** This was previously an open [VERIFY] resting on indirect corroboration (served genesis, the Nethermind fork-id mirror, the engineering spec), which mattered because the milestone rides Besu's `futureEips` key -- EOF's usual staging ground in stock Besu. It has now been settled directly against the live chain at head, by executing candidate code through `eth_call` with a state override:
+
+| Probe | Result at head |
+|---|---|
+| EOF v1 container magic `0xef0001...` installed as code | rejected: `Invalid opcode: 0xef` |
+| `0xef00` | rejected: `Invalid opcode: 0xef` |
+| `RJUMP` (`0xe0`) | rejected: `Invalid opcode: 0xe0` |
+| `CALLF` (`0xe3`) | rejected: `Invalid opcode: 0xe3` |
+| `EXTCALL` (`0xf8`) | rejected: `Invalid opcode: 0xf8` |
+
+If EIP-3540 container validation were active the `0xef00` magic would be parsed as an EOF container rather than hitting an invalid-opcode error, and if the EOF opcode set were enabled `RJUMP`/`CALLF`/`EXTCALL` would be defined. All five probes fail closed. EOF is not activated, and the `0xEF` lead byte remains reserved by EIP-3541 legacy behavior.
 
 [VERIFY: whether the validator-lifecycle request system contracts (6110/7002/7251) are actually populated on mainnet 2800 and whether mainnet block headers carry a non-empty requests hash. Regardless of the outcome, no beacon layer consumes these requests, so the "Partial" status and the no-effect-on-validator-set caveat hold.]
 
-**Additions beyond Ethereum (recap).** Besides the deviations, Aere adds callable addresses not in the base Ethereum mainnet precompile set: the live PQC band `0x0AE1..0x0AE5` (Section 4), the non-live `0x0AE6..0x0AE8` (Section 4.8), and the RIP-7951 / RIP-7212 P-256 precompile at `0x100` (approximately 3,450 gas, active from the Osaka ruleset; shared with Ethereum's Osaka, so standards-aligned rather than Aere-proprietary). None of these make Aere consensus post-quantum.
+**Additions beyond Ethereum (recap).** Besides the deviations, Aere adds callable addresses not in the base Ethereum mainnet precompile set: the live PQC band `0x0AE1..0x0AE5` (Section 4), the non-live `0x0AE6..0x0AE8` (Section 4.8), and the EIP-7951 / RIP-7951 P-256 precompile at `0x100` (**6,900 gas**, measured live on chain 2800 on 2026-07-19, active from the Osaka ruleset; shared with Ethereum's Osaka, so standards-aligned rather than Aere-proprietary; **corrected from a previous "approximately 3,450 gas", which was the superseded RIP-7212 Layer-2 price**). None of these make Aere consensus post-quantum.
 
 ---
 
@@ -595,8 +661,8 @@ This is the minimal, ordered checklist a stock Besu (or Nethermind) operator app
 
 1. **Chain ID** `2800`. (Section 2.1.)
 2. **Genesis allocation**: the six balances totaling 2.8B AERE at the exact addresses in Section 2.1.
-3. **Genesis fields**: `gasLimit = 0x1fffffffffffff`, `difficulty = 0x1`, `timestamp = 0x69fbd960`, the genesis `coinbase = 0x0`, and the genesis QBFT `extraData` encoding the initial three-validator set (Section 3.2). These must be byte-exact to reproduce the block-0 hash.
-4. **QBFT config**: `blockperiodseconds = 1`, `epochlength = 30000`, `requesttimeoutseconds = 4`, plus the transition `{ "block": 2138451, "xblockperiodmilliseconds": 500 }`. (Sections 2.2, 2.4.)
+3. **Genesis fields**: `gasLimit = 0x1fffffffffffff`, `difficulty = 0x1`, `timestamp = 0x69fbd960`, `nonce = 0x0`, `mixHash = 0x63746963616c2062797a616e74696e65206661756c7420746f6c6572616e6365` (a 32-byte vanity value, ASCII "ctical byzantine fault tolerance"), the genesis `coinbase = 0x0`, and the genesis QBFT `extraData` encoding the initial three-validator set (Section 3.2). All of these must be byte-exact to reproduce the block-0 hash. (Source: `aere-genesis-current.json`.)
+4. **QBFT config**: `blockperiodseconds = 1`, `epochlength = 30000`, `requesttimeoutseconds = 4`, plus the transition `{ "block": 2137652, "xblockperiodmilliseconds": 500 }`. (Sections 2.2, 2.4.)
 5. **Fork schedule**: `londonBlock = 0`, `shanghaiTime = 0`, `cancunTime = pragueTime = 1780189051`, `osakaTime = 1780220351`, `futureEipsTime = 1783820272`. (Section 2.5.)
 6. **Enforce EIP-7825** (per-transaction cap 2^24), identical to Fusaka.
 
@@ -624,20 +690,131 @@ A client built to this checklist validates the live chain, re-executes chain-280
 
 ---
 
-## 8. Consolidated [VERIFY] register
+## 8. Formal state-transition delta (the delta as a set of function modifications)
 
-Every flag left open for a human to confirm before external publication:
+Sections 2 through 6 specify the Aere delta descriptively. This section restates it as a precise, closed set of modifications to the Ethereum block-level state-transition function (STF) at the Pectra plus Fusaka ruleset, so a reimplementer can enumerate exactly what to change and confirm nothing else is touched. Let `Y` denote the reference Ethereum block-level transition (execution-specs / Yellow Paper) and `L` the block-acceptance (consensus) rule. Aere is `Y` and `L` with exactly the modifications M1 through M6 below and no others. Any behavior not named here is the referenced upstream, unchanged.
 
-1. **[Section 2.3] Operative block gas limit** on the live head. Genesis declares `0x1fffffffffffff` (2^53 − 1), but Besu block-gas-limit dynamics may have moved the operative header `gasLimit`; confirm against `eth_getBlockByNumber("latest")`.
+Activation predicates over a block `B` with number `n(B)` and timestamp `t(B)`:
+
+- `PECTRA(B)  := t(B) >= 1780189051`  (Cancun and Prague share this instant; observed first block 2,075,341, measured)
+- `OSAKA(B)   := t(B) >= 1780220351`  (observed first block 2,106,597, measured)
+- `AEREPQC(B) := t(B) >= 1783820272`  (the `futureEips` milestone; observed first block 9,189,161)
+- `FLOOR(B)   := n(B) >= 10141734`    (client-flag gated, not config or time gated; see Section 9.2)
+
+**M1. Precompile-set delta (gated by `AEREPQC`).** For every block with `AEREPQC(B)` true, extend the precompiled-contract set with the five entries at `0x0AE1..0x0AE5` specified in Sections 4.2 to 4.5. Each is a pure function from bytes to bytes with the fixed per-scheme gas of Section 4 and the fail-closed contract of Section 4.1 (a 32-byte zero word for `0x0AE1..0x0AE4`, empty output for `0x0AE5`, never a revert or fault). Addresses `0x0AE6..0x0AE8` are NOT added on mainnet (Section 4.8). The base Ethereum precompiles (`0x01..0x0A`, the EIP-2537 BLS12-381 band, and the RIP-7951 P-256 verifier at `0x100`) are inherited unchanged.
+
+**M2. Opcode-set delta (gated by `AEREPQC`).** For every block with `AEREPQC(B)` true, add the EIP-7939 `CLZ` opcode (`0x1e`) with its reference semantics and gas. No other opcode differs from the ruleset: the EOF opcode set is NOT added and the `0xEF` lead byte stays reserved by EIP-3541. Note the non-standard schedule point: `CLZ` activates at `AEREPQC`, not at `OSAKA` (Section 4.7).
+
+**M3. Block-start system-operation delta (gated by `AEREPQC` for population).** Aere inherits the Pectra block-start system operations as ruleset code, with two Aere-specific facts a reimplementer must reproduce. (a) The EIP-2935 history-storage contract at `0x0000F90827F1C53a10cb7A02335B175320002935` is not populated on mainnet until the write path ships at `AEREPQC`, so the parent-hash ring-buffer write (a system-address call executed before any user transaction, and a condition of block validity) is effectively live only from block 9,189,161 (Section 4.6). (b) The beacon-root buffer (EIP-4788) and the blob base fee (EIP-7516) resolve to 0 because Aere has no beacon layer and no blob market (Section 6). Aere changes the population height of (a) and the neutralized return values of (b); it does not change the system-operation machinery itself.
+
+**M4. Header-validity delta (base-fee floor, gated by `FLOOR`).** Modify the EIP-1559 base-fee computation so its result is clamped once `FLOOR(B)` holds:
+
+```
+baseFee(B) = max( baseFee_1559(parent), 1000000000 )   if n(B) >= 10141734
+baseFee(B) =      baseFee_1559(parent)                  otherwise
+```
+
+where `baseFee_1559` is the unmodified parent-derived base fee and `1000000000 wei = 1 Gwei`. The clamp is applied identically on the produce path and the validate path (both call `computeBaseFee`), so a floored block both produces and self-validates the floored value; the exact helper is in Section 5.1. Before block 10,141,734 the function is byte-identical to stock. This modification is deliberately NOT an EIP-2124 fork-id input and cannot halt QBFT (Section 9.2, Section 3.6).
+
+**M5. Consensus-acceptance rule (`L`), fixed here for completeness.** Block sealing is QBFT with classical secp256k1 ECDSA committed seals (Section 3.3). A block is accepted only if it carries at least 5 distinct committed seals each recovering to a distinct member of the current 7-validator set (N=7, f=2, quorum 5). No post-quantum scheme participates in `L`. This is stated as a delta only against Ethereum's proof-of-stake fork-choice, which QBFT wholly replaces (upstream: Besu QBFT); it is not a modification of the execution `Y`.
+
+**M6. Genesis-state delta (initial condition).** The genesis state is the six-account allocation of Section 2.1 (2,800,000,000 AERE total) under the genesis header fields of Section 7.1. This is the initial condition of the Aere STF, not a rule modification.
+
+**Closure.** The account and storage trie, RLP encoding, receipt and log format, the gas schedule (except the additions in M1 and M2 and the floor in M4), transaction types 0 through 3, the EIP-155 chain-id binding (2800), the EIP-7825 per-transaction gas cap (`2^24`), and the JSON-RPC surface are all `Y` at Pectra plus Fusaka, unchanged. A reimplementer who applies M1 through M6 to a conformant Pectra-plus-Fusaka execution client and a QBFT engine obtains Aere Network on chain 2800; applying anything more, or less, does not.
+
+---
+
+## 9. Network-layer delta (fork identity and peering)
+
+A client cannot sync chain 2800 without reproducing its network identity exactly. This section specifies the Aere-specific network parameters. The devp2p / RLPx transport, the `eth` wire protocol message set, discovery, and snap sync are inherited unchanged from the Besu 26.4.0 line and are not restated.
+
+### 9.1 EIP-2124 / EIP-6122 fork identity
+
+The fork id is the pair `(FORK_HASH, FORK_NEXT)`, where `FORK_HASH` is the CRC32 checksum accumulated over the genesis block hash followed by every already-passed fork-activation value in ascending order (block numbers for block-gated forks per EIP-2124, unix timestamps for time-gated forks per EIP-6122), and `FORK_NEXT` is the next not-yet-passed activation value (0 if none). The Aere delta lives entirely in the accumulation inputs:
+
+| Order | Activation value | Kind | Fork |
+|---|---|---|---|
+| seed | genesis-v2 block hash | (seed) | genesis |
+| 1 | `1780189051` | timestamp | Cancun + Prague (a single point; identical timestamps collapse to one CRC update) |
+| 2 | `1780220351` | timestamp | Osaka |
+| 3 | `1783820272` | timestamp | AerePQC (`futureEips`) |
+
+All pre-Cancun forks (Homestead through London at block 0, Shanghai at time 0) are active at genesis and fold into the genesis-hash seed; they contribute no separate CRC entry. A node at the current head advertises `FORK_NEXT = 0`. The network id equals the chain id, `2800`.
+
+### 9.2 What is deliberately NOT a fork-id input
+
+Two Aere transitions resemble forks but MUST NOT enter the fork-id accumulation, or a reimplementer will compute the wrong `FORK_HASH` and fail the peer handshake:
+
+- **The block-period transition at block 2,137,652** (1000 ms to 500 ms, Sections 2.2 and 3.5) is a QBFT `transitions` config entry, not an EVM or consensus hard fork. It changes proposer timing only and is invisible to EIP-2124.
+- **The base-fee floor at block 10,141,734** (Section 5.1, M4) is gated by client system-property flags (`aere.basefee.floor.forkBlock`), not by the served chain configuration, and is not registered as a scheduled fork. It therefore does not enter the fork id. This is consistent with the observed behavior that a non-upgraded node syncs straight past the floor block with no rejection, because base-fee validation is absent from the QBFT header ruleset (Section 3.6): two clients with different floor flags share one fork id and peer normally.
+
+### 9.3 Open network-layer items
+
+- [VERIFY: the concrete `FORK_HASH` value(s) for chain 2800, which require the canonical genesis-v2 block hash as the CRC32 seed. The ordered activation inputs above (`1780189051`, `1780220351`, `1783820272`) are confirmed from the config; the genesis block hash itself is not reproduced in this document.]
+- [VERIFY: the maximum `eth` wire protocol version the live chain-2800 node negotiates (the Besu 26.4.0 line; `eth/68` is expected for this era). The message set and snap-sync behavior are stock and are not an Aere delta.]
+
+---
+
+## 10. Conformance and differential testing (acceptance procedure)
+
+A reimplementation is Aere-conformant if and only if it passes all of the following against chain 2800. Each item is a differential oracle drawn from a committed artifact or a live-confirmed probe, not an assertion.
+
+### 10.1 State-root re-execution
+
+Re-execute canonical chain-2800 blocks from genesis and confirm byte-identical block hashes and post-state roots. A conformant client MUST reproduce block 0 exactly from the genesis fields (Section 7.1) and match every subsequent header hash. The reference second client (patched Nethermind 1.39.0) has re-validated the full chain to genesis and re-executed real blocks to identical hashes and state roots (Section 7.5), which is the existence proof that the delta in this document is complete and sufficient.
+
+### 10.2 PQC precompile KAT suite (27 vectors)
+
+Run the committed known-answer-test vectors and match every output byte and the gas charged. The suite: Falcon-512 and Falcon-1024 (NIST KAT), ML-DSA-44 (ACVP, 15/15), SLH-DSA-SHA2-128s (ACVP, 14/14), SHAKE256 (FIPS 202), plus the two testnet precompiles ML-KEM-768 (ACVP, 25/25, `aere-research/results/kat-results-mlkem.json`) and Falcon HashToPoint (12/12, `aere-research/results/kat-results-hashtopoint.json`). A conformant client returns byte-identical outputs and identical gas for the live band `0x0AE1..0x0AE5`.
+
+### 10.3 SHAKE256 golden vectors (live-confirmed 2026-07-18)
+
+`0x0AE5` with a 32-byte big-endian `outLen` word at offset 0 followed by the data to absorb at offset 32:
+
+| `outLen` | data | output |
+|---|---|---|
+| 32 | `abc` | `0x483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739` |
+| 32 | (empty) | `0x46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f` |
+| 64 | `abc` | 64 bytes whose first 32 equal the `outLen = 32` row (proves true XOF squeezing) |
+
+### 10.4 Fail-closed probes
+
+Confirm that malformed input never faults and returns the defined not-verified value (Section 4.1), all live-confirmed 2026-07-18:
+
+| Address | Probe input | Required output |
+|---|---|---|
+| `0x0AE1` | `0xdeadbeef` | `0x00..00` (32-byte zero word) |
+| `0x0AE3` | `0xdeadbeef` | `0x00..00` |
+| `0x0AE5` | draft 4-byte framing `0x00000020616263` | `0x` (empty; not parsed under the shipped encoding) |
+
+A revert, or any nonzero word, on any of these is a conformance failure.
+
+### 10.5 Fork-id handshake
+
+Compute the EIP-2124 / EIP-6122 fork id from the ordered inputs of Section 9.1 and confirm the peer handshake with a live chain-2800 node succeeds (matching `FORK_HASH`, compatible `FORK_NEXT`). [VERIFY: the concrete `FORK_HASH`, per Section 9.3.]
+
+### 10.6 Activation-boundary receipts (on-chain, real)
+
+Cross-check the activation-boundary facts of Appendix A: the first Falcon-1024 attestation recorded through `0x0AE2` (tx `0xb659...9ec1`, status 1, gasUsed 692,206 at block 9,200,542) and the base-fee step at the floor fork block (7 wei at 10,141,733 becoming 1 Gwei at 10,141,734). A conformant client re-executing these blocks reproduces the same gasUsed and base-fee values.
+
+---
+
+## 11. Consolidated [VERIFY] register
+
+Every flag still open, published as a **NOT MEASURED** disclosure. None of these blocks publication; each is closed only by a measurement, never by deletion (`VERIFY-POLICY.md`).
+
+1. ~~**[Section 2.3] Operative block gas limit** on the live head~~ **CLOSED by measurement 2026-08-01.** Header `gasLimit` at head block 11,810,041 is `0x1fffffffffffff` = 9,007,199,254,740,991, identical to genesis. Besu's dynamics have not moved it. **Opened in its place:** the EIP-7825 per-transaction cap of 2^24 is **NOT MEASURED**; an `eth_call` above that cap succeeded, `eth_estimateGas` does not discriminate, and the only conclusive probe is a transaction above the cap, which we do not send.
 2. **[Section 2.4] Inline fork/transition fields in the running config.** `aere-genesis-current.json` in the repo lacks the block-period transition and the Cancun/Prague/Osaka/futureEips time fields; confirm the authoritative running config carries them.
-3. **[Section 2.5] Pectra and Osaka block heights** (2,075,363 / 2,106,606), which are timestamp-gated, against the live head history.
-4. **[Section 3.2] The seven live validator addresses** at the current head (only the three genesis validators are recoverable from the genesis `extraData`).
+3. ~~**[Section 2.5] Pectra and Osaka block heights**~~ **CLOSED by measurement 2026-07-19.** Binary-searched on the live chain: Pectra **2,075,341**, Osaka **2,106,597**. The previously published 2,075,363 / 2,106,606 were wrong and have been corrected throughout this document (Section 2.5, Appendix A).
+4. ~~**[Section 3.2] The seven live validator addresses** at the current head~~ **CLOSED as a fact 2026-08-01.** `qbft_getValidatorsByBlockNumber("latest")` returns **seven** addresses on any public AERE RPC endpoint, so the set is readable by anyone and needs no privileged confirmation: N=7, f=2, commit quorum 5 of 7, mean block interval measured 0.5175 s over the 2,000 blocks to head 11,810,041. It remains true that only the three genesis validators are recoverable from the genesis `extraData`, which is why the head must be read rather than derived.
 5. **[Section 4.2] The low-level `sm` byte order** the native `0x0AE1`/`0x0AE2` parser expects, against the gold-binary precompile source or the conformance vectors (this spec uses the order `AerePQCAttestation._buildInput` builds).
 6. **[Section 4.5] Any `outLen` upper bound** enforced by the live `0x0AE5` SHAKE256 precompile.
-7. **[Section 4.7] EIP-7939 CLZ activation height** (AerePQC milestone block 9,189,161 versus Osaka block 2,106,606).
+7. **[Section 4.7] EIP-7939 CLZ activation height** (AerePQC milestone block 9,189,161 versus Osaka block 2,106,597). The opcode itself is confirmed live at head by measurement; only the boundary height remains unprobed (state pruned).
 8. **[Section 5.1] EIP-1559 base-fee disposal** on chain 2800 (protocol-burned versus credited), stated precisely and kept distinct from the Section 5.2 burn.
 9. **[Section 6] EOF off under `futureEips`.** Confirm the AerePQC milestone does not enable the EOF opcode set or EIP-3540/3670 container validation, since it rides Besu's `futureEips` key (EOF's usual staging ground).
 10. **[Section 6] Validator-lifecycle request contracts (6110/7002/7251/7685)** populated on mainnet and whether headers carry a requests hash (status and no-beacon-consumer caveat hold regardless).
+11. **[Section 9.1] The concrete EIP-2124 / EIP-6122 `FORK_HASH`** for chain 2800, which requires the canonical genesis-v2 block hash as the CRC32 seed. The ordered activation inputs (`1780189051` / `1780220351` / `1783820272`) are confirmed; the genesis block hash seed is not reproduced in this document.
+12. **[Section 9.3] The maximum negotiated `eth` wire protocol version** on the live node (Besu 26.4.0 line; `eth/68` expected). The transport and message set are stock, not an Aere delta.
 
 ---
 
@@ -646,9 +823,9 @@ Every flag left open for a human to confirm before external publication:
 | Event | Block | Time gate | What changed |
 |---|---|---|---|
 | Genesis-v2 | 0 | `timestamp 0x69fbd960` | Current chain genesis, 2.8B supply, 3 genesis validators, London + Shanghai from block 0. |
-| Pectra (Cancun + Prague) | 2,075,363 | `cancunTime = pragueTime = 1780189051` | EVM at Pectra parity (EIP-7702, EIP-2537, transient storage, etc.). EIP-2935 listed but not yet populated. |
-| Osaka (Fusaka) | 2,106,606 | `osakaTime = 1780220351` | EIP-7825 per-tx cap, RIP-7951 P-256 at `0x100`. |
-| Block-period transition | 2,138,451 | QBFT `xblockperiodmilliseconds` | 1000 ms to 500 ms block period. |
+| Pectra (Cancun + Prague) | **2,075,341** *(measured)* | `cancunTime = pragueTime = 1780189051` | EVM at Pectra parity (EIP-7702, EIP-2537, transient storage, etc.). EIP-2935 listed but not yet populated. |
+| Osaka (Fusaka) | **2,106,597** *(measured)* | `osakaTime = 1780220351` | EIP-7825 per-tx cap, EIP-7951 (formerly RIP-7212) P-256 at `0x100`. |
+| Block-period transition | 2,137,652 | QBFT `xblockperiodmilliseconds` | 1000 ms to 500 ms block period. |
 | EIP-2935 history contract deploy | 9,182,379 | Nick's-method keyless tx | History contract runtime populated (pre-write-path). |
 | AerePQC hard fork | 9,189,161 | `futureEipsTime = 1783820272` | PQC precompiles `0x0AE1..0x0AE5`, EIP-2935 write path, EIP-7939 CLZ. |
 | Falcon-1024 on-chain attestation | 9,200,542 | (application) | First real Falcon-1024 verify recorded through `0x0AE2` (tx `0xb659...9ec1`, status 1, gasUsed 692,206). |

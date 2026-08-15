@@ -6,7 +6,7 @@ on-chain in ONE call, WITHOUT changing QBFT consensus and WITHOUT a re-genesis.
 
 ## Deliverables (all new, no deployed contract modified)
 
-1. `aerenew/contracts/contracts/pqfinality/AerePQAttestationKeyRegistry.sol`
+1. `aere-contracts/contracts/pqfinality/AerePQAttestationKeyRegistry.sol`
    - Per-validator hash-based attestation public key (XMSS / WOTS+ / leanSig / SLH-DSA / XMSS^MT),
      SEPARATE from the ECDSA consensus key. This is the PQ finality key.
    - Maps validator -> current key + monotonic keyEpoch. One-time/few-time keys rotate: registering
@@ -17,7 +17,7 @@ on-chain in ONE call, WITHOUT changing QBFT consensus and WITHOUT a re-genesis.
    - Deterministic `validatorSetRoot()` = keccak over (validator, keyEpoch, keyHash) leaves in
      enrollment order. Any rotation changes the root.
 
-2. `aerenew/contracts/contracts/pqfinality/AereFinalityCertificateVerifier.sol`
+2. `aere-contracts/contracts/pqfinality/AereFinalityCertificateVerifier.sol`
    - Verifies ONE SP1 proof via the live gateway (0x9ca479C8...70628), pinned PROGRAM_VKEY.
    - Public values (192 bytes): blockHash, blockHeight, validatorSetRoot, validatorSetSize,
      quorumCount, attestationDomain.
@@ -27,7 +27,7 @@ on-chain in ONE call, WITHOUT changing QBFT consensus and WITHOUT a re-genesis.
    - `isFinalPQ(blockHash)` consumer gate + `recordCertificate` + `assertFinalizes(claimedBlock)`
      for bridges confirming a specific block.
 
-3. `aerenew/contracts/test/AerePQFinalityCertificate.test.js` - 12 passing (MockSp1Verifier).
+3. `aere-contracts/test/AerePQFinalityCertificate.test.js` - 12 passing (MockSp1Verifier).
    Covers all required cases: 7-validator set registers (threshold 5); valid quorum-5 cert records +
    isFinalPQ true; below-quorum rejects; wrong root rejects; wrong block/height/zero-block rejects;
    invalid proof fail-closed; key rotation changes root and old-root cert no longer matches; empty

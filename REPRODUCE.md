@@ -107,40 +107,106 @@ Foundry. It lives at `aerenew/contracts/test/*.test.js`.
 
 ```bash
 cd aerenew/contracts
-npm ci                     # installs the pinned toolchain (hardhat, OZ 4.9.x)
-npx hardhat test           # SEE THE WARNING BELOW: this currently crashes partway
+npm ci                          # installs the pinned toolchain (hardhat, OZ 4.9.x)
+node scripts/run-tests-sharded.js --jobs 3    # the documented command, see below
 ```
 
-> **KNOWN DEFECT, measured 2026-07-20, published here rather than left for you to discover.**
+> **THE SUITE NOW RUNS TO COMPLETION, AND IT IS NOT GREEN. Measured 2026-07-20.**
 >
-> `npx hardhat test` does **not** currently run to completion on this repository. It exits with a
-> segmentation fault partway through, and it does so non-deterministically: two runs on the same
-> machine on the same day died at different points, one after about 49 minutes having reported 1,447
-> passing across 128 suites, the other after about 5 minutes at 846 passing across 44 suites. Because
-> the crash point moves, neither partial count is a valid test result and we do not quote either as
-> one.
+> The previous version of this file warned that `npx hardhat test` died with a segmentation fault at
+> a point that moved between runs, and that we had not isolated it. We have now isolated it, and the
+> honest result is below. It is not the result we would have chosen.
 >
-> A crash whose location moves under identical input points at resource exhaustion rather than a
-> failing test. We have not yet isolated it, and we are not going to claim we have.
+> **Diagnosis [FRESH].** The crash is native memory exhaustion, not a failing test and not the Node
+> heap. Hardhat runs all 175 files under `test/` inside one process hosting one long-lived in-process
+> EVM (EDR, a native Rust addon), and that EVM materialises a per-opcode execution trace for every
+> transaction. The pure-Solidity post-quantum verifiers are enormously expensive to execute: about
+> 9.14 million gas per Falcon-512 verify [CITED: aerenew/pqc-fork/results/bench-results.json, the
+> same figure quoted in section 3d], and about 10.7 million gas per recovery leg
+> [CITED: the comment at aerenew/contracts/test/AerePQCSocialRecoveryModule.test.js line 513]. That
+> is tens of millions of opcodes, so a single such transaction commits multiple GB of trace. Within
+> one process those peaks are not returned to the OS, so the high-water mark only
+> ratchets upward across the run until the OS kills the process. Three independent confirmations:
 >
-> **What works today:** running suites individually, which is how every per-file command elsewhere in
-> this document is written. Those commands are real and they pass. For example:
+> - A single `npx hardhat test` process was observed reaching **43,248 MB of private bytes** before
+>   dying; a second, concurrent one died at **31,560 MB**. The machine has 15.78 GB of RAM and a
+>   55.5 GB commit limit, which is why the death point depends on what else is running, and therefore
+>   moves.
+> - `aere-contracts/test/mldsa44Verifier.test.js` prints `memory allocation of 3623878656 bytes failed` and aborts.
+>   That is a single failed 3.6 GB native allocation, which is a Rust allocator abort, not a V8 heap
+>   error.
+> - Run entirely alone on an otherwise idle machine, that same file still dies:
+>   `npx hardhat test aere-contracts/test/mldsa44Verifier.test.js` exits **139, "Segmentation fault"** [FRESH]. The
+>   segfault therefore reproduces on one file and is not an artefact of suite length.
 >
-> ```bash
-> npx hardhat test test/AereFalcon512Verifier.test.js
+> There is no supported switch that turns the tracing off. Hardhat 2.28.6 defines
+> `_setVerboseTracing` but never calls it, and the EDR provider returns `responseObject.traces` on
+> every request whether or not anything consumes it (see
+> `node_modules/hardhat/internal/hardhat-network/provider/provider.js` lines 234 to 238).
+>
+> **The fix is a workaround and we label it as one.** `scripts/run-tests-sharded.js` gives every test
+> file its own process, so peak memory becomes the worst single file instead of the accumulated
+> high-water mark of all of them. It reproduces hardhat's own file selection exactly (every `.js`
+> under `config.paths.tests`, recursively). It does **not** eliminate the per-transaction cost, which
+> is inherent to running post-quantum verifiers in-EVM under a tracing provider. Put these files back
+> into one process and the crash returns.
+>
+> **Measured result [FRESH], `node scripts/run-tests-sharded.js --jobs 3`, 2026-07-20:**
+>
+> ```
+> FILES:      175   OK=171  FAILING=3  CRASH=1
+> AGGREGATE:  2055 passing, 8 failing, 23 pending
+> WALL:       25.4 min at jobs=3
 > ```
 >
-> **What this means for the coverage figure below:** it is a genuine lower bound, not a target we are
-> hedging. Fourteen test files cannot be instrumented at all on a 16 GB machine, and they are
-> disproportionately the post-quantum verifier suites, whose contracts therefore read as 0 percent
-> covered even though their tests pass when run outside the coverage harness.
+> Per-file peak private bytes were sampled at 3 second intervals during that run. The median file
+> peaks at **857 MB**, 162 of the 175 files stay under 1 GB, and only 8 exceed 4 GB. The cost is
+> concentrated in a handful of suites: `mldsa44Verifier` 28,384 MB, `AerePQCSocialRecoveryModule`
+> 12,138 MB, `interop/AereEthLightClient` 11,208 MB, `AereFalcon1024Verifier` 10,243 MB,
+> `pqc-intents` 6,642 MB, `AereFalcon512Verifier` 5,982 MB. Caveat on that attribution: peaks are
+> matched to files by process id, and Windows reuses process ids, so a per-file figure is reliable
+> only for the long-running heavy files listed here, which is why no full per-file memory table is
+> published.
 >
-> We would rather you learn this from us, in the file that invites you to check us, than from a
-> terminal.
+> **The four files that are not clean, with their actual messages [FRESH]:**
+>
+> 1. `aere-contracts/test/mldsa44Verifier.test.js`, exit 139 (0xC0000409 when spawned directly on Windows). Native
+>    OOM as described above. It cannot complete on a 16 GB machine. Its first assertion, the official
+>    ACVP valid vector tc108, does pass before the process dies.
+> 2. `aere-contracts/test/interop/AereEthLightClient.test.js`, 6 passing, 6 failing under the default config. The
+>    default `hardhat` network pins `hardfork: "cancun"`, but this suite needs the EIP-2537 BLS12-381
+>    precompiles, which arrive in Prague. Under cancun those precompiles are absent, `hashToG2`
+>    returns all zeros, and every signature check fails with `LC:bad signature`. Re-run under the
+>    config that exists for exactly this reason,
+>    `npx hardhat test aere-contracts/test/interop/AereEthLightClient.test.js --config hardhat.config.prague.js`,
+>    and it becomes **7 passing, 5 failing** [FRESH]: the BLS cross-check against noble now passes,
+>    and the 5 remaining failures are a single different defect, `SSZ:branch len`, a finality branch
+>    depth mismatch between the fixture and the contract. That is a real open bug, not a memory
+>    problem.
+> 3. `aere-contracts/test/compliance-pool.fuzz.test.js`, 0 passing, 1 failing. `Timeout of 600000ms exceeded` on
+>    "survives 1500 randomized actions with all invariants intact". The fuzz does not finish inside
+>    its own 10 minute budget on this hardware. No invariant was reported violated; it ran out of
+>    time.
+> 4. `aere-contracts/test/invariant-lending-market-property.test.js`, 0 passing, 1 failing.
+>    `Transaction reverted without a reason string` raised inside `AereLendingMarket.liquidate` via
+>    `_healthyAtLiqThreshold` (`contracts/lending/AereLendingMarket.sol:464`). A reasonless revert at
+>    that line is consistent with an arithmetic overflow panic in
+>    `_scaleUp(col, ...) * _priceLiq(...)` under the collateral and price magnitudes the property
+>    test drives. **This is the one finding here that touches fund logic**, because a liquidation that
+>    reverts contradicts the "liquidations never pause" invariant the contract's own comments claim.
+>    It is reported, not fixed, and it is not deployed-state advice: it is an open item.
+>
+> `npx hardhat test` with no arguments is still the upstream command and it still dies. Use the
+> sharded runner. If you want to confirm the defect yourself rather than take our word for it, run
+> the single file in item 1 and watch the process size.
 
 
-- Test file count: **137** files matching `test/*.test.js` [FRESH]
-  (`find test -name '*.test.js' | wc -l` = 137).
+- Test file count: **170** files named `*.test.js`, and **175** `.js` files in total under `test/`
+  [FRESH] (`find test -name '*.test.js' | wc -l` = 170; `find test -name '*.js' | wc -l` = 175).
+  The earlier figure of 137 in this file counted only the top level of `test/` and was wrong for the
+  purpose it was used for: hardhat globs `config.paths.tests` **recursively** and loads every `.js`
+  file it finds, including the 5 non-test helpers, so 175 is the set actually executed. Those files
+  hold **496** `describe` blocks and **2,046** `it` blocks [FRESH].
 - Of those, **22** are invariant-property fuzz suites over burn, economics, and custody contracts
   [FRESH] (19 named `*-invariant-property.test.js` plus 3 named `invariant-*-property.test.js`;
   this matches the "22 invariant-property fuzz suites" figure in
@@ -149,28 +215,65 @@ npx hardhat test           # SEE THE WARNING BELOW: this currently crashes partw
   **42 passing (3s)**, exit 0 [FRESH] (artifacts were already compiled in `contracts/artifacts`,
   so no solc download was needed). This confirms the harness runs and a representative file is
   green on this machine.
-- Full-suite pass count: [MEASURE: run `npx hardhat test` and publish the "N passing" line. Do
-  not restate an aggregate here until the whole suite has been run in one invocation. An earlier
-  memory note cites "161/161" from a specific historical milestone; that number is NOT re-verified
-  by this document and must not be presented as the current full-suite result without a fresh run.]
+- Full-suite result: **2,055 passing, 8 failing, 23 pending** across all 175 files, 25.4 minutes at
+  `--jobs 3` [FRESH, `node scripts/run-tests-sharded.js --jobs 3`, 2026-07-20]. This is the first
+  time the whole suite has been observed finishing. It is an aggregate over 175 separate processes,
+  not one invocation, because one invocation cannot complete; that distinction is stated in the
+  defect block above and must not be dropped when this number is quoted. The 8 failures and the 1
+  crashed file are enumerated there. The suite is **not green**, and no summary of this repository
+  should say that it is. The older "161/161" figure from a historical milestone is superseded and
+  must not be used.
+- Machine-readable per-file results, including exit code and duration for every file, are written to
+  `aerenew/contracts/reports/sharded-test-run/results.json`, with full stdout per file under
+  `reports/sharded-test-run/logs/`.
 
 **Symbolic layer: Foundry plus Halmos.** A `foundry.toml` sits beside the Hardhat project,
 deliberately scoped (its own `out-forge`/`cache-forge`, `src = contracts/pqc`, `test =
 test/formal`) so it does not disturb Hardhat. It exists for symbolic execution over three PQC
-contracts: `test/formal/AereCryptoRegistry.symbolic.t.sol`,
+contracts: `aere-contracts/test/formal/AereCryptoRegistry.symbolic.t.sol`,
 `AerePQCAttestation.symbolic.t.sol`, and `AereSpokePool.symbolic.t.sol`.
 
 ```bash
 cd aerenew/contracts
-forge test                 # compiles contracts/pqc against out-forge
+# DO NOT use a bare `forge test` as a verdict. Measured on forge 1.7.1 in an isolated
+# project: no tests at all exits 0, one passing test exits 0, one failing test exits 1.
+# The exit code does not distinguish "everything passed" from "nothing ran", so a typo,
+# a renamed function or a non-matching --match-path hands you a green tick for zero work.
+# This wrapper runs the same command and then REFUSES unless at least PODEA_TESTE tests
+# actually ran, reading the count out of forge's own summary.
+PODEA_TESTE=9 bash ../scripts/forge-test-cu-podea.sh
 halmos                     # symbolic execution of the *.symbolic.t.sol properties
 ```
 
-[MEASURE: `forge` and `halmos` are not installed on the machine that produced this document. Run
-the two commands above and publish (a) the forge pass/fail summary and (b) the halmos per-property
-result. The security spec references "15 symbolic-execution proofs over the core contracts"
-[CITED: aerenew/docs/drafts/PRESS-RELEASE-DRAFT-2026-07-18.md]; treat 15 as a documented claim to
-be reconfirmed by a fresh halmos run, not as a freshly measured number.]
+`forge test` MEASURED, forge 1.7.1 on Windows, 2026-07-20:
+
+```
+Ran 3 test suites in 120.12ms: 9 tests passed, 0 failed, 0 skipped (9 total tests)
+```
+
+Two things had to be fixed before that command produced anything, and both are worth stating
+plainly because the honest previous status was "never run here":
+
+- `forge test` did not COMPILE. `contracts/intents/AereSpokePool.sol:586` hits "Stack too deep" in
+  the legacy pipeline. `via_ir = true` is now set in `foundry.toml`, which is also the pipeline
+  halmos is invoked with, so the two agree.
+- `forge test` then found NO TESTS. The three `*.symbolic.t.sol` suites name their properties
+  `check_*`, the halmos convention, and Foundry only collects functions beginning with `test`. The
+  nine properties had therefore never been exercised by anything except halmos, and halmos is not
+  installed here. `test/formal/ForgePropertyFuzz.t.sol` now wraps each one as a Foundry fuzz test,
+  256 runs each.
+
+That is FUZZING, not proof. Foundry samples inputs; halmos explores them symbolically. Nine green
+fuzz properties mean no counterexample was found in 2,304 sampled executions. They do not establish
+the properties for all inputs and must never be described as formal verification. The symbolic
+obligation still belongs to halmos.
+
+[MEASURE: `halmos` is still NOT installed on this machine (checked: `halmos` is absent from PATH,
+and there is no halmos in `~/.cargo/bin` or any project venv). Install it and publish the
+per-property symbolic result. The security spec references "15 symbolic-execution proofs over the
+core contracts" [CITED: aerenew/docs/drafts/PRESS-RELEASE-DRAFT-2026-07-18.md]; the repository
+currently contains 9 `check_*` properties across 3 files, so 15 is a documented claim that does not
+match a fresh count and must not be repeated until reconciled.]
 
 ### 3b. Formal verification (z3 SMT, plus Halmos and Solidity SMTChecker)
 
@@ -209,7 +312,7 @@ falcon_logonly_noop, falcon_blocking, qbft_pqc_activation, falcon_hybrid_dualquo
 threshold_account.
 
 **Consensus + contract suite, canonical in-tree (19 models: 8 consensus + 11 contract).** The
-non-staging copy at `aerenew/formal-consensus/run_consensus_verification.py` now wires the 8 QBFT /
+non-staging copy at `aere-research/formal-consensus/run_consensus_verification.py` now wires the 8 QBFT /
 Falcon consensus models AND 11 contract SMT models (fund-flow, registry, and PQC-verifier
 invariants), so a single canonical run covers them and prints a verdict-line tally. The 11 contract
 models are `computemarket_smt`, `destinationsettler_smt`, `migrator_smt` (escrow / filler / no-custody
@@ -314,11 +417,11 @@ reject crafted-invalid inputs, so "NIST-conformant" is a checkable statement rat
 
 | Scheme | Vector file | Committed conformance |
 |---|---|---|
-| Falcon-512 | `test/falcon512_kat0.json` | official NIST round-3 KAT, vector 0 [CITED: test/AereFalcon512Verifier.test.js] |
-| Falcon-1024 | `test/falcon1024_kat0.json` | official round-3 KAT |
-| ML-DSA-44 (Dilithium2, FIPS 204) | `test/fixtures/mldsa44-acvp-tg8.json` | 15/15 NIST ACVP sigVer cases [CITED: aerenew/aips/AIP-4.md] |
-| SLH-DSA / SPHINCS+-SHA2-128s (FIPS 205) | `test/fixtures/sphincs-sha2-128s-acvp-tg31.json` | 14/14 NIST ACVP sigVer cases [CITED: aerenew/aips/AIP-4.md] |
-| XMSS-SHA2_10_256 (RFC 8391) | `test/fixtures/xmss-sha2_10_256-kat.json` | RFC 8391 KAT |
+| Falcon-512 | `aere-contracts/test/falcon512_kat0.json` | official NIST round-3 KAT, vector 0 [CITED: test/AereFalcon512Verifier.test.js] |
+| Falcon-1024 | `aere-contracts/test/falcon1024_kat0.json` | official round-3 KAT |
+| ML-DSA-44 (Dilithium2, FIPS 204) | `aere-contracts/test/fixtures/mldsa44-acvp-tg8.json` | 15/15 NIST ACVP sigVer cases [CITED: aerenew/aips/AIP-4.md] |
+| SLH-DSA / SPHINCS+-SHA2-128s (FIPS 205) | `aere-contracts/test/fixtures/sphincs-sha2-128s-acvp-tg31.json` | 14/14 NIST ACVP sigVer cases [CITED: aerenew/aips/AIP-4.md] |
+| XMSS-SHA2_10_256 (RFC 8391) | `aere-contracts/test/fixtures/xmss-sha2_10_256-kat.json` | RFC 8391 KAT |
 
 ```bash
 cd aerenew/contracts
@@ -352,7 +455,7 @@ Committed results, to be reconfirmed by a fresh run:
   against an independent Python `hashlib.shake_256` oracle
   [CITED: aerenew/pqc-fork/results/kat-results-hashtopoint.json].
 
-[MEASURE: `run-kats.sh` targets `$BESU_HOME` and `$STAGING` on an isolated build host and
+[MEASURE: `run-kats.sh` targets the Besu build tree and staging directory on the isolated fork host and
 cannot run on this machine or on any production host (heavy build; the infra box runs live services
 and must never take heavy compute). Reproduce on a scratch Linux box and publish the two result
 JSONs. The Rust acceleration crate has its own KATs: `cd aerenew/pqc-accel && cargo test`
@@ -393,7 +496,7 @@ measured once on the isolated fork and committed to the AIP. To reproduce them f
 fork (section 3c) and run a verify-and-record transaction per scheme through the live precompiles,
 then publish the receipt gasUsed. Do not restate these as current unless re-measured.]
 
-**Precompile-versus-Solidity Falcon-512 gas benchmark.** `aerenew/pqc-fork/bench/bench.py` deploys
+**Precompile-versus-Solidity Falcon-512 gas benchmark.** `aere-research/bench/bench.py` deploys
 the pure-Solidity verifier and the precompile-backed variant on a single-node QBFT fork, runs the
 same Falcon-512 KAT vectors through both, and reports receipt gasUsed and accept/tamper-reject.
 
@@ -423,19 +526,93 @@ in this document.]
 
 Neither of these is a claimed number. Both are commands to run and publish.
 
-**Coverage.**
+**Coverage. The one command.**
 
 ```bash
 cd aerenew/contracts
-npx hardhat coverage          # solidity-coverage, the Hardhat-native coverage path
-# or, once the Foundry profile is used for the pqc/ scope:
-forge coverage
+npm install
+bash scripts/coverage/run-coverage.sh
 ```
 
-[MEASURE: run one of the above and publish the real line/branch coverage report. Do NOT write a
-coverage percentage in any public copy until it comes from a fresh run of this command. A
-fabricated "99.8% coverage" is a catastrophic credibility failure; an honest "here is the command,
-here is the report" is the standard.]
+That is the whole procedure from a clean checkout. It takes HOURS, not minutes, and it needs the
+contract tree to sit still for the duration. Read the next three paragraphs before you run it or
+before you quote anything it produces.
+
+*Why it is not just `npx hardhat coverage`.* A single-process whole-repo coverage run does not fit
+in memory on a 16 GB machine. MEASURED: the coverage process was observed reaching 33.23 GB private
+bytes against a 33.78 GB commit limit and being killed by the OS with no report. So the driver
+shards the suite across many `hardhat coverage` processes and merges the istanbul JSONs. Summing
+shard counters is valid only if every shard instrumented byte-identical sources, so the driver
+fingerprints the contract tree with `scripts/coverage/tree-fingerprint.js` before the first shard
+and re-checks it after every single shard. If a contract is added or edited mid-run it ABORTS with
+exit 3 and writes no aggregate, because a merge across two different instrumentations is not a
+lower-quality number, it is a wrong one. That failure is why an earlier run of this suite could not
+be merged at all.
+
+*Expected output.* On success the last lines are:
+
+```
+=== DONE ===
+the number      : <OUTDIR>/aere-coverage-summary.json
+what to distrust: <OUTDIR>/AERE-COVERAGE-README.md
+unmeasurable    : <OUTDIR>/shards/unmeasurable.txt (N test files)
+```
+
+`aere-coverage-summary.json` is the ONLY file in the run that is the coverage figure. Read its
+`totals` object. It also carries `treeFingerprint`, the sha256 of the exact contract tree measured;
+a coverage number published without that fingerprint is not reproducible and should not be quoted.
+
+*Three artifacts that will mislead you, and they mislead DOWNWARD.* MEASURED on the July 2026 run:
+
+| Artifact | What a reader would conclude | What it actually is |
+| --- | --- | --- |
+| `shards/shard-NNN.partial-istanbul.json` | 1.27% statements | one shard's hits against the whole tree's denominator |
+| `<report dir>/coverage-final.json` | 1.27% statements | solidity-coverage overwrites its report folder per invocation, so this is whichever shard finished last. The driver now renames it to `LAST-SHARD-ONLY-NOT-THE-COVERAGE-NUMBER.json`. |
+| the merged istanbul file's `l` counters | 0.25% lines | istanbul's line counters are derived data and were being carried over unmerged from the first shard. `merge-shards.js` now recomputes `l` from `statementMap` plus the summed `s`, so this trap is closed rather than labelled. |
+
+We fixed these by renaming (the first two) and by recomputing the stale counter (the third), and
+`AERE-COVERAGE-README.md` is written into every run directory naming each one.
+
+*The number is a LOWER BOUND, and the gap is in the technology we talk about most.* Some suites
+cannot be instrumented on this machine at all. MEASURED for `aere-contracts/test/mldsa44Verifier.test.js`, a 2.7 KB
+file with 4 test cases:
+
+```bash
+# uninstrumented: passes in a 256 MB heap
+node --stack-size=8000 --max-old-space-size=256 \
+  ./node_modules/hardhat/internal/cli/bootstrap.js test aere-contracts/test/mldsa44Verifier.test.js
+#   -> 4 passing (1m)
+
+# instrumented: dies in a 8192 MB heap
+NODE_OPTIONS=--max-old-space-size=8192 \
+  npx hardhat coverage --config hardhat.config.coverage.js \
+  --testfiles aere-contracts/test/mldsa44Verifier.test.js
+#   -> FATAL ERROR: Reached heap limit Allocation failed
+```
+
+A thirty-fold heap multiplier on a file whose fixtures are measured in kilobytes rules out fixture
+size as the cause. The cost is solidity-coverage's per-statement bookkeeping executing inside a
+single ML-DSA-44 verification that costs roughly 52.9 million gas, where the same statements run
+millions of times in one process. Fourteen test files behave this way, disproportionately the
+post-quantum verifier suites, so THOSE CONTRACTS READ AS ZERO PERCENT COVERED even though their
+tests pass outside the coverage harness. The driver's answer is to split below the file and run one
+`it` per process (`scripts/coverage/list-test-cases.js` plus the `micro_shard` stage); where a
+suite's test titles are built from template literals in a loop, splitting would silently skip cases,
+so the driver refuses to split and leaves the file listed in `unmeasurable.txt` instead. Read that
+file before quoting the aggregate.
+
+**Coverage, Foundry path.**
+
+```bash
+cd aerenew/contracts
+forge coverage --ir-minimum
+```
+
+MEASURED, and it does NOT work today: forge 1.7.1 fails to compile the coverage build with
+`Yul exception: Cannot swap Variable var_sigLen with Variable var_sig_length: too deep in the stack
+by 1 slots`. `forge coverage` refuses a plain `via_ir` build, and `--ir-minimum` turns the optimizer
+down far enough that a PQC signature-verification function no longer fits the stack. No Foundry
+coverage number exists for this repository and none should be quoted until that is resolved.
 
 **Mutation testing.**
 
