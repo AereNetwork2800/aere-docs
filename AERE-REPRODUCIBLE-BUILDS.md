@@ -395,7 +395,7 @@ research problem; both are wiring.
 
 ## 6. Reproduction commands
 
-Concrete values from the current checkout (`aerenew/`, HEAD `6c55540`, commit timestamp
+Concrete values from the current checkout (`aerenew/`, HEAD `60a5851`, commit timestamp
 `1781391508` = 2026-06-14T01:58:28+03:00). Substitute the release commit when reproducing a specific
 release.
 
