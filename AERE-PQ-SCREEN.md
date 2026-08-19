@@ -1,5 +1,7 @@
 # AerePQ-Screen: an institution-grade post-quantum compliance passport
 
+> **Note added 2026-08-19.** Statements in this document that consensus on chain 2800 is (or remains) classical secp256k1 ECDSA QBFT were written before the post-quantum header anchor went live, and remain true for block-by-block finality. Since block 13,014,000 every 32nd block also carries, under its block hash, a certificate of validator Falcon-512 seals, and since block 13,034,000 a node rejects such an anchor block with fewer than three valid seals (f+1 of nine; eight or nine are carried in practice). That is a post-quantum checkpoint about every 16 seconds, not a per-block quorum: the claim published on 2026-08-15 that from block 14,050,000 no block finalizes without a post-quantum quorum was wrong (the per-block rule armed at that height is retired in the shipped code in favour of the anchor rules) and was withdrawn on 2026-08-19. Details: https://aere.network/quantum.html and the aere-node repository, anchor/README.md.
+
 AerePQ-Screen upgrades Aere Network's compliance stack so it interoperates with the identity
 standards banks and regulated institutions already use, W3C Verifiable Credentials 2.0, Decentralized
 Identifiers (DID), and the ERC-3643 / ONCHAINID accreditation model, and adds the differentiator no
