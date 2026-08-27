@@ -12,8 +12,8 @@ post-quantum consensus. That flip stays founder-gated and audit-gated.
 
 ## Part 1: `AereRecoveryRegistry.sol` (REAL, BUILT + TESTED)
 
-- Contract: `aerenew/contracts/contracts/AereRecoveryRegistry.sol` (solc 0.8.23, repo style).
-- Test: `aerenew/contracts/test/AereRecoveryRegistry.test.js`.
+- Contract: `aere-contracts/contracts/AereRecoveryRegistry.sol` (solc 0.8.23, repo style).
+- Test: `aere-contracts/test/AereRecoveryRegistry.test.js`.
 
 Records recovery events (validator-set drop below quorum -> halt -> subsequent resume), each
 authenticated by a Falcon-512 signature verified on-chain by the LIVE precompile 0x0AE1.
@@ -113,8 +113,8 @@ decision; the suite does not pull the trigger.
   independence, until third-party watchtowers run.
 
 ## Files
-- aerenew/contracts/contracts/AereRecoveryRegistry.sol
-- aerenew/contracts/test/AereRecoveryRegistry.test.js
+- aere-contracts/contracts/AereRecoveryRegistry.sol
+- aere-contracts/test/AereRecoveryRegistry.test.js
 - aerenew/chaos/matrix.json
 - aerenew/chaos/run-chaos-matrix.sh
 - aerenew/chaos/lib/partition.sh
