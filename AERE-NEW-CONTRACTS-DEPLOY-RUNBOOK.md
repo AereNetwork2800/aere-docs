@@ -60,7 +60,7 @@ the founder's decision, and where noted also requires an external audit and a zk
 
 ## 1. Live addresses these contracts wire to
 
-All values below are LIVE on mainnet 2800 and were read from `aerenew/sdk-js/src/addresses.ts` and
+All values below are LIVE on mainnet 2800 and were read from `sdk-js/src/addresses.ts` and
 `aerenew/docs/AERE-EIP-COMPATIBILITY-MATRIX.md`. Pass these EXACT values as constructor arguments where a
 contract needs them.
 

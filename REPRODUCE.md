@@ -73,7 +73,7 @@ resolve. This is a real over-promise and we name it rather than paper over it.
 
 Confirmed references in the current tree:
 
-- `aerenew/sdk-js/README.md` links to `https://git.aere.network/aere-network/sdk-js`,
+- `sdk-js/README.md` links to `https://git.aere.network/aere-network/sdk-js`,
   `.../aere-network/aerenew`, and `.../aere-network/blocky-chain-forge`.
 - `aerenew/tools/create-aere-pqc/README.md` links to `.../aere-network/sdk-js`.
 - `aerenew/docs/aerecore/AERECORE_PLAN.md` links to `.../aere-network/aerecore`.

@@ -20,7 +20,7 @@ tool. Three parts plus a self-test and a README.
    GREEN (PQC-capable). Runnable: `node scan.js <address> --rpc <url>`, plus
    offline `--bytecode 0x..` and `--fixture <name>` paths.
 
-2. Migration SDK, `lib/migrate.js` + `plan.js`. CREATE2 address derivation
+2. Migration SDK, `pqc-migration-toolkit/lib/migrate.js` + `plan.js`. CREATE2 address derivation
    mirroring `AerePQCAccountFactory.predictAddress`, calldata builders for
    `createAccount` (PQC account) and `registerIdentity` (hybrid ECDSA+Falcon),
    and a step-by-step migration plan over Aere's existing live primitives
