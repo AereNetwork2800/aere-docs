@@ -19,7 +19,7 @@ This is the published narrative view of the AIP process and its index. The
 | --- | --- |
 | The process, normatively | `aere-research/aips/AIP-1.md` |
 | The index | `aere-research/aips/README.md` |
-| The outsider contribution path | `aerenew/aips/CONTRIBUTING.md` |
+| The outsider contribution path | `aere-research/aips/CONTRIBUTING.md` |
 | The required template | `aere-research/aips/aip-template.md` |
 | Every proposal | `aerenew/aips/AIP-N.md` |
 
@@ -253,7 +253,7 @@ hard to erase quietly. It is fully mitigated only when independent ratifiers
 exist. This weakness is stated rather than hidden.
 
 For what this means to an outside contributor, see
-`aerenew/aips/CONTRIBUTING.md`.
+`aere-research/aips/CONTRIBUTING.md`.
 
 ---
 
