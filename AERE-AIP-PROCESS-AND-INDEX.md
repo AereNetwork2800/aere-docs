@@ -13,7 +13,7 @@
 ## 0. Purpose of this document
 
 This is the published narrative view of the AIP process and its index. The
-**canonical** artifacts are in `aerenew/aips/`:
+**canonical** artifacts are in `aere-research/aips/`:
 
 | Artifact | Path |
 | --- | --- |
@@ -21,7 +21,7 @@ This is the published narrative view of the AIP process and its index. The
 | The index | `aere-research/aips/README.md` |
 | The outsider contribution path | `aere-research/aips/CONTRIBUTING.md` |
 | The required template | `aere-research/aips/aip-template.md` |
-| Every proposal | `aerenew/aips/AIP-N.md` |
+| Every proposal | `aere-research/aips/AIP-N.md` |
 
 Where this document and AIP-1 disagree, **AIP-1 wins**. This one exists to
 explain the process to a reader who is not going to read nineteen files.
@@ -120,8 +120,8 @@ document claims post-quantum consensus.
 ## 2. Index
 
 The canonical index with status and supersession columns is
-`aere-research/aips/README.md`. Numbering is contiguous from 1 to 19 with no gaps; no
-AIP numbered 20 or higher exists in any Aere repository.
+`aere-research/aips/README.md`. Numbering is contiguous from 1 to 22 with no gaps; no
+AIP numbered 23 or higher exists in any Aere repository (2026-09-23).
 
 | AIP | Title | Type / Category | Status |
 | --- | --- | --- | --- |
@@ -144,17 +144,29 @@ AIP numbered 20 or higher exists in any Aere repository.
 | 17 | One-Gwei EIP-1559 Base-Fee Floor | Standards Track / Core | Final |
 | 18 | EIP-2935 on Chain 2800: Deviation from the Written Activation Schedule | Standards Track / Core | Final |
 | 19 | AIP Process Hardening | Meta | Review, not ratified |
+| 20 | Native Post-Quantum Transactions (Type 0x50, ML-DSA Authorization) | Standards Track / Core | Draft, not ratified; live on testnet 28001 (2026-09-17), deployed on chain 2800 and armed for 19,900,000 (2026-09-22) |
+| 21 | Verifiable Post-Quantum Finality per Block | Standards Track / Interface | Draft, not ratified; live on testnet 28001 (2026-09-18) and on chain 2800 (2026-09-22) |
+| 22 | Post-Quantum-Only Finality (Chained Quorum Certificates, PQ Validator Identity) | Standards Track / Core | Draft, design only (2026-09-23) |
 
-Every one of these is a file at `aerenew/aips/AIP-N.md`.
+Every one of these is a file at `aere-research/aips/AIP-N.md`.
 
 ### 2.1 What is actually live on chain 2800
 
 **Live:** AIP-2, AIP-3, AIP-4, AIP-5, AIP-6, AIP-7, AIP-17, AIP-18. AIP-9 through
-AIP-14 record the decisions behind the live system.
+AIP-14 record the decisions behind the live system. AIP-21's per-block post-quantum
+finality record is live on chain 2800 since 2026-09-22 (all ten validators, both
+clients); AIP-20's native post-quantum transactions are deployed on every chain-2800
+node since 2026-09-22 and armed for block 19,900,000 (per-node property), after
+their testnet 28001 activation of 2026-09-17. The post-quantum layers on top of
+QBFT that are live (anchor certificate under the block hash, per-message Falcon-512
+enforcement) are listed with their heights in the public node package's `SPEC.md`
+and in `aips/README.md`.
 
-**Not live:** AIP-8 (requires a coordinated hard fork), AIP-15 (isolated testnet
-only, chain ID 440855), AIP-16 (a fail-closed skeleton that verifies nothing),
-AIP-19 (a process change in Review).
+**Not live:** AIP-8 (requires a coordinated hard fork), AIP-15 as written (isolated
+testnet only, chain ID 440855; what is live on chain 2800 is the dated list above),
+AIP-16 (a fail-closed skeleton that verifies nothing), AIP-19 (a process change in
+Review), AIP-22 (design only, 2026-09-23: post-quantum-only finality, nothing
+implemented).
 
 **Boundaries that must not be blurred in any Aere document:**
 
