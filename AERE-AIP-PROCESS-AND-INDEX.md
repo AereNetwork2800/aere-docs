@@ -160,7 +160,7 @@ node since 2026-09-22 and armed for block 19,900,000 (per-node property), after
 their testnet 28001 activation of 2026-09-17. The post-quantum layers on top of
 QBFT that are live (anchor certificate under the block hash, per-message Falcon-512
 enforcement) are listed with their heights in the public node package's `SPEC.md`
-and in `aips/README.md`.
+and in `aere-research/aips/README.md`.
 
 **Not live:** AIP-8 (requires a coordinated hard fork), AIP-15 as written (isolated
 testnet only, chain ID 440855; what is live on chain 2800 is the dated list above),
