@@ -1,5 +1,7 @@
 # spec-25: The Aere Improvement Proposal (AIP) Process and Index
 
+> **Note added 2026-09-24.** Validator-set figures in this document (N=7 with f=2 and a commit quorum of 5 of 7, or N=9 with a quorum of 6) describe the set on the date they were written. Since 2026-09-11 chain 2800 has ten validators (f=3, commit quorum 7 of 10), all still operated by the Foundation, one of them running the second, Nethermind-derived client. Since 2026-09-04 the anchor certificate carries Falcon-512 and SLH-DSA-SHA2-128s seals, at least six valid seals for each scheme, and since block 17,225,968 (2026-09-05) there is one anchor every 128 blocks. The current parameters are at https://aere.network/docs/network/parameters.
+
 | Field | Value |
 | --- | --- |
 | Spec | 25 |
