@@ -37,8 +37,11 @@ second-client program exists to retire, and it is the reason `AERE-ENGINEERING-S
 section 4.2 records "a single producing client is a demonstrated systemic risk" as the
 design driver.
 
-Aere's live mainnet today runs one production client: a fork of Hyperledger Besu v26.4.0
-(base commit d2032017, JDK 21), the sole producer for all seven QBFT validators. A second,
+Aere's live mainnet ran one production client, a fork of Hyperledger Besu v26.4.0
+(base commit d2032017, JDK 21), as the sole producer for all of its QBFT validators until
+2026-09-11; since then the Nethermind client described here is the tenth validator and produces
+blocks alongside nine Besu validators (correction 2026-09-27; what follows describes the
+follower phase and the determinism evidence, which still holds). A second,
 independent implementation that computes the same state from the same inputs turns "trust
 the one client" into "two independent implementations agree", which is a materially
 different and stronger assurance.
@@ -59,9 +62,10 @@ This document proves one specific property:
 
 This document does **not** claim any of the following, and the reader should not infer them:
 
-- It does **not** claim Nethermind is a live producing validator on mainnet. It is not.
-  Nethermind runs as a non-validating follower and as a cross-check; it takes zero part in
-  live consensus. Besu remains the sole live producer.
+- It did **not**, when written, claim Nethermind was a live producing validator on mainnet;
+  at that time Nethermind ran as a non-validating follower and cross-check, took zero part in
+  live consensus, and Besu was the sole live producer. Since 2026-09-11 Nethermind is the tenth
+  validator of chain 2800 and produces blocks (correction 2026-09-27).
 - It does **not** claim client-diverse consensus or a "two-client mainnet". Making
   Nethermind a live sealer is a separate, founder-gated, high-risk change documented in
   `DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md` Phase B, not started and not authorized here.
@@ -325,10 +329,12 @@ monitoring as an automated, alerting fail-safe that watches Besu and Nethermind 
 and raises an alarm on the first byte of divergence. Today the comparison is run and
 spot-checked; it is not a continuously-armed live gate.
 
-**NOT yet a live producing validator.** Nethermind is a non-validating follower and a
-cross-check. It takes zero part in live consensus. Besu is the sole live producer on chain
-2800. A Nethermind disagreement flags a discrepancy against the producer; it does not arbitrate
-consensus, because Nethermind casts no vote and seals no block on mainnet.
+**A live producing validator since 2026-09-11 (correction 2026-09-27).** When this document was
+written Nethermind was a non-validating follower and a cross-check, took no part in live
+consensus, and Besu was the sole live producer on chain 2800. Since 2026-09-11 Nethermind is the
+tenth validator: it votes, proposes and seals blocks on mainnet, so a disagreement is no longer
+only a flag against the producer, it is a vote inside consensus; the chain's liveness still
+depends on the nine Besu validators.
 
 **Behavior on a detected divergence.** This is a fail-safe, not an automatic consensus action.
 A detected divergence is a signal to halt and investigate before the divergent block is
