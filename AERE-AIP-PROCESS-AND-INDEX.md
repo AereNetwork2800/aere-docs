@@ -161,8 +161,9 @@ finality record is live on chain 2800 since 2026-09-22 (all ten validators, both
 clients); AIP-20's native post-quantum transactions are deployed on every chain-2800
 node since 2026-09-22 and armed for block 19,900,000 (per-node property), after
 their testnet 28001 activation of 2026-09-17. The post-quantum layers on top of
-QBFT that are live (anchor certificate under the block hash, per-message Falcon-512
-enforcement) are listed with their heights in the public node package's `SPEC.md`
+QBFT that are live (anchor certificate under the block hash; per-message Falcon-512
+enforcement, on every message type at the nine AERE-client validators and only on
+commit messages at the second client, corrected on 2026-10-12) are listed with their heights in the public node package's `SPEC.md`
 and in `aere-research/aips/README.md`.
 
 **Not live:** AIP-8 (requires a coordinated hard fork), AIP-15 as written (isolated
