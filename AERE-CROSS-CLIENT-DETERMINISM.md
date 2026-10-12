@@ -201,7 +201,7 @@ transactions and malformed inputs closes that gap.
   ACVP negative test groups (ML-DSA-sigVer-FIPS204 tg8: 15 records, 3 pass / 12 fail;
   SLH-DSA-sigVer-FIPS205 tg31: 14 records, 2 pass / 12 fail) and the SHAKE256 output-length
   domain including the over-cap truncation edge. These are the "trap for a second client"
-  cases and they are pinned as vectors (`aerenew/conformance/README.md`).
+  cases and they are pinned as vectors (`aere-quantum/conformance/README.md`).
 
 - **Block-level and transaction-level adversarial corpus: [MEASURE], to build.** A dedicated
   corpus of adversarial or edge-case transactions (deep call stacks, storage-collision
@@ -232,7 +232,7 @@ against the Besu fork's output for the same input.
 - `aerenew/conformance/`: the executable conformance suite has since grown to 83 precompile
   vectors (Falcon-512 x12, Falcon-1024 x12, ML-DSA-44 x22, SLH-DSA-SHA2-128s x21, SHAKE256
   x16), 112 vectors total including QBFT, EIP-2935, and extraData. Last live run: 112/112
-  passed against the chain-2800 Besu reference (`aerenew/conformance/README.md`). Note the
+  passed against the chain-2800 Besu reference (`aere-quantum/conformance/README.md`). Note the
   distinction: the 27/27 figure is the set re-run byte-for-byte inside the actual Nethermind
   process; the 112/112 figure is the full suite confirmed against the live Besu reference by
   `runner.mjs`.
@@ -445,7 +445,7 @@ boundary indicates a wrong precompile gate; stop and fix.]
 not the public `rpc.aere.network`. The public RPC is behind a proxy that overwrites
 `baseFeePerGas` with a constant 1 Gwei for display; that shimmed value does not reproduce the
 real block hash for blocks whose true base fee differs. A client reading directly from a Besu
-node gets the true consensus value and needs no override (`aerenew/conformance/README.md`,
+node gets the true consensus value and needs no override (`aere-quantum/conformance/README.md`,
 baseFee shim caveat).
 
 ### 5.5 Production interop and tamper control (3.1, 3.2)

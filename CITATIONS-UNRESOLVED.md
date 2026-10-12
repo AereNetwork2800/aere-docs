@@ -13,7 +13,7 @@ Paths that DO resolve are written relative to a side-by-side checkout of the Aer
 repositories, so they begin with a repository name, for example
 `aere-contracts/contracts/pqc/AereCryptoRegistry.sol`.
 
-Unresolvable distinct paths in this repository: **254**.
+Unresolvable distinct paths in this repository: **251**.
 
 - `06-mev-interop.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
 - `07-compliance.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
@@ -32,7 +32,6 @@ Unresolvable distinct paths in this repository: **254**.
 - `aerenew/chaos/WATCHTOWER-DESIGN.md`  cited in: aere-docs/AERE-FAULT-INJECTION-HARNESS.md
 - `aerenew/conformance/conformance-vectors.json`  cited in: aere-docs/AERE-CROSS-CLIENT-DETERMINISM.md
 - `aerenew/conformance/lib.mjs`  cited in: aere-docs/AERE-SHADOW-PRODUCER.md
-- `aerenew/conformance/README.md`  cited in: aere-docs/AERE-CROSS-CLIENT-DETERMINISM.md
 - `aerenew/contracts/contracts/pqc/AereAccountRetirement.sol`  cited in: aere-docs/AERE-QUANTUM-MIGRATION.md
 - `aerenew/contracts/deployments/wave-a-identity-compliance-2026-07-19.json`  cited in: aere-docs/AERE-NEW-CONTRACTS-DEPLOY-RUNBOOK.md
 - `aerenew/contracts/foundry.toml`  cited in: aere-docs/AERE-REPRODUCIBLE-BUILDS.md
@@ -249,8 +248,6 @@ Unresolvable distinct paths in this repository: **254**.
 - `scripts/coverage/list-test-cases.js`  cited in: aere-docs/REPRODUCE.md
 - `scripts/coverage/tree-fingerprint.js`  cited in: aere-docs/REPRODUCE.md
 - `scripts/run-tests-sharded.js`  cited in: aere-docs/REPRODUCE.md
-- `sdk-js/README.md`  cited in: aere-docs/REPRODUCE.md
-- `sdk-js/src/addresses.ts`  cited in: aere-docs/AERE-AIP-PROCESS-AND-INDEX.md, aere-docs/AERE-DEPLOY-RUNBOOK-SUMMARY.md, aere-docs/AERE-NEW-CONTRACTS-DEPLOY-RUNBOOK.md, aere-docs/AERE-POST-QUANTUM-GOVERNANCE.md, aere-docs/AERE-PROTOCOL-SPECIFICATION.md, aere-docs/AERE-REPRODUCIBLE-BUILDS.md, aere-docs/AIP-PQ-TX-2026-07-18.md
 - `SECURITY-POSTURE-VERIFICATION-2026-07-15.md`  cited in: aere-docs/AERE-CERTORA-FORMAL-VERIFICATION.md
 - `shadow-producer.mjs`  cited in: aere-docs/AERE-SHADOW-PRODUCER.md
 - `shake256.txt`  cited in: aere-docs/AERE-NIST-VALIDATION-STATUS.md
