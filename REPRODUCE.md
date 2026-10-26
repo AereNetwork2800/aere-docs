@@ -2,10 +2,13 @@
 
 > **Note added 2026-10-26.** This manifest was prepared on 2026-07-19, and its description of chain 2800 (item 1 under "Two
 > things are true at once": N=7, quorum 5 of 7, no Falcon certificate in any mainnet header, post-quantum consensus work only on
-> testnets) is the chain of that date. Since then every 32nd block of chain 2800 carries a certificate of validator Falcon-512
-> seals under its hash (enforced since 2026-08-14), the set has ten validators since 2026-09-11 (f=3, commit quorum 7 of 10, all
-> still operated by the Foundation), and since block 24,300,000 (AIP-22 stage 4, 2026-10-25) every validator attributes a
-> consensus vote only through its verified post-quantum seal, while headers still carry ECDSA commit seals until AIP-22 stage 5.
+> testnets) is the chain of that date. Since then the anchor blocks of chain 2800 (every 32nd block; every 128th from block
+> 17,225,968 to block 20,746,736) carry a certificate of validator Falcon-512 seals under their hash (enforced since 2026-08-14),
+> the set has ten validators since 2026-09-11 (f=3, commit quorum 7 of 10, all still operated by the Foundation), since block
+> 24,148,752 (AIP-22 stage R, 2026-10-24) a certificate that carries the quorum of one round proves that its anchor's parent was
+> decided, and since block 24,300,000 (AIP-22 stage 4, 2026-10-25) every validator attributes a consensus vote only through its
+> verified post-quantum seal, while a node that imports a header still admits it on its ECDSA commit seals until AIP-22 stage 5
+> (note corrected on 2026-10-26, the day it was added).
 > The live values are measured on https://aere.network/capabilities.
 
 Prepared 2026-07-19. This is the single reproducibility manifest for Aere Network. It lets any
