@@ -168,7 +168,7 @@ This section records, for each load-bearing architecture decision, what was chos
 
 ### 4.2 Execution client: forked Besu, not Reth, with Nethermind as the second client
 
-**Chosen.** A fork of Hyperledger Besu v26.4.0 (Java, base commit d2032017, built on a JDK 21 toolchain) as the sole live mainnet producer. The fork adds native post-quantum precompiles and an extended EIP-2935 block-hash lookback (live on mainnet since block 9,189,161) and carries the base-fee-floor change (live since block 10,141,734). A patched Nethermind 1.39.0 (.NET) is the second, independent client.
+**Chosen.** A fork of Hyperledger Besu v26.4.0 (Java, base commit d2032017, built on a JDK 21 toolchain) as the live mainnet producer at nine of the ten validators (the sole one until 2026-09-11; corrected 2026-10-28: this said the sole live mainnet producer). The fork adds native post-quantum precompiles and an extended EIP-2935 block-hash lookback (live on mainnet since block 9,189,161) and carries the base-fee-floor change (live since block 10,141,734). A patched Nethermind 1.39.0 (.NET) is the second, independent client.
 
 **Alternatives considered.** Reth (Rust, high-performance) as the base client; or running a single client indefinitely.
 

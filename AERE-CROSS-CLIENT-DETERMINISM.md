@@ -1,5 +1,7 @@
 # Aere Network Cross-Client Determinism
 
+> **Note added 2026-09-24 (consensus).** Where this document says that consensus is classical secp256k1 ECDSA and not post-quantum, read it as the per-block finality statement it was until block 24,300,000 (AIP-22 stage 4, 2026-10-25). Since that block every validator attributes a consensus vote only through its verified post-quantum seal, and a block is post-quantum final once the next anchor, at most 32 blocks later, carries the certificate that covers it; headers still carry classical ECDSA commit seals until AIP-22 stage 5 (this sentence corrected on 2026-10-25). It no longer describes all of consensus on chain 2800: since 2026-08-14 every anchor block must carry a certificate of validator post-quantum seals under its hash (Falcon-512, with SLH-DSA as well since 2026-09-04), and since 2026-09-05 the nine AERE-client validators (nine of the ten) refuse any QBFT consensus message without a valid Falcon-512 seal of its author, while the tenth, the second client, enforced that seal only on commit messages until block 24,300,000 and attributes every consensus message only through it since (this clause corrected on 2026-10-12 and 2026-10-25). (Note applied to this document on 2026-10-28.)
+
 > **Note added 2026-08-19.** Statements in this document that consensus on chain 2800 is (or remains) classical secp256k1 ECDSA QBFT were written before the post-quantum header anchor went live, and remain true for block-by-block finality. Since block 13,014,000 anchor blocks (every 32nd block, on every one since block 13,889,296) also carry, under the block hash, a certificate of validator Falcon-512 seals, and since 2026-08-14 a node rejects an anchor block with fewer than three valid seals (f+1 of nine; eight or nine are carried in practice). That is a post-quantum checkpoint about every 16 seconds, not a per-block quorum: the claim published on 2026-08-15 that from block 14,050,000 no block finalizes without a post-quantum quorum was wrong (the per-block rule armed at that height is retired in the shipped code in favour of the anchor rules) and was withdrawn on 2026-08-19. Details: https://aere.network/quantum.html and the aere-node repository, anchor/README.md.
 
 Technical specification. Chain 2800 (Aere Network mainnet).
@@ -66,9 +68,10 @@ This document does **not** claim any of the following, and the reader should not
   at that time Nethermind ran as a non-validating follower and cross-check, took zero part in
   live consensus, and Besu was the sole live producer. Since 2026-09-11 Nethermind is the tenth
   validator of chain 2800 and produces blocks (correction 2026-09-27).
-- It does **not** claim client-diverse consensus or a "two-client mainnet". Making
-  Nethermind a live sealer is a separate, founder-gated, high-risk change documented in
-  `DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md` Phase B, not started and not authorized here.
+- It does **not** claim client-diverse consensus in the fault-tolerance sense. Since 2026-09-11
+  Nethermind seals blocks as the tenth validator, but nine of the ten run Besu, so a Besu fault
+  can still stop the chain (corrected 2026-10-28: this said that making Nethermind a live sealer
+  was a separate change, not started).
 - It does **not** claim post-quantum consensus. Consensus is classical secp256k1 ECDSA
   QBFT. The post-quantum surface is signatures, accounts, and applications only. This scope
   boundary holds throughout every section below.
@@ -345,17 +348,20 @@ recover, not to fork.
 **The remaining operational work** is turning the proven cross-check into an automated live
 fail-safe gate: a supervised process that continuously reads both clients at head, diffs block
 hash and state root per block, and alerts (and gates trust) on the first divergence, with the
-permanent follower held at head under a sustained soak. Separately and further out, making
-Nethermind a live sealing validator is the founder-gated, high-risk Phase B in
-`DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md` (extended mixed-client soak at production shape,
-independent audit of the Nethermind QBFT engine, a rehearsed one-block rollback vote, and
-fault tolerance preserved by construction), not started and not authorized by this document.
+permanent follower held at head under a sustained soak. When this document was written, making
+Nethermind a live sealing validator was a separate step further out (an extended mixed-client
+soak at production shape, an independent audit of the Nethermind QBFT engine, a rehearsed
+one-block rollback vote, and fault tolerance preserved by construction). Since 2026-09-11
+Nethermind seals blocks as the tenth validator; no third party has audited its QBFT engine yet
+(corrected 2026-10-28: this paragraph said that step was not started and not authorized).
 
-Public-copy rule that travels with this status: a second independent client follows and
-validates live chain 2800 as a non-validating full node. Do not write "client-diverse
-consensus", "two-client mainnet", or anything implying the second client seals live blocks.
-The Nakamoto coefficient by operator is still about 1; a follower does not change it. Never
-claim mainnet consensus is post-quantum; it is classical secp256k1 ECDSA.
+Public-copy rule that travelled with this status until 2026-09-11: a second independent client
+followed and validated live chain 2800 as a non-validating full node, and no text was to imply
+that it sealed live blocks. Since that date it is the tenth validator and seals blocks; nine of
+the ten validators still run Besu, so "client-diverse consensus" is still not claimed in the
+fault-tolerance sense. The Nakamoto coefficient by operator is still about 1: all ten validators
+are run by one operator. On post-quantum consensus, see the note of 2026-09-24 at the head of
+this document (rule corrected 2026-10-28).
 
 ---
 

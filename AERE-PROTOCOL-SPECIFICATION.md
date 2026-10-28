@@ -47,7 +47,7 @@ Aere Network  =  Ethereum execution (Pectra + Fusaka ruleset)
 The Aere delta is small and enumerable. It consists of exactly the following:
 
 1. **Chain and consensus parameters** distinct from Ethereum mainnet: chain ID, block period (with one mid-chain transition), the QBFT validator-set size and quorum, and the genesis allocation. (Section 2, Section 3.)
-2. **The AerePQC hard fork**: five native post-quantum verification precompiles at `0x0AE1..0x0AE5`, the native EIP-2935 write path, and the EIP-7939 CLZ opcode, all activated together at one block height. (Section 4.)
+2. **The AerePQC hard fork**: five native post-quantum precompiles at `0x0AE1..0x0AE5`, four signature verifiers and the SHAKE256 hash (corrected 2026-10-28: this called all five verification precompiles), the native EIP-2935 write path, and the EIP-7939 CLZ opcode, all activated together at one block height. (Section 4.)
 3. **Two further precompiles built but not activated on mainnet** (`0x0AE6` ML-KEM-768, `0x0AE7` Falcon HashToPoint) and one reference skeleton (`0x0AE8` hash-based STARK verify; the BabyBear/FRI skeleton targets Aere's own Plonky3 circuits, NOT SP1 6.1.0, which is Hypercube, see 4.8.3). Specified for completeness and clearly marked non-live. (Section 4.6.)
 4. **Fee and burn mechanics**: a 1-Gwei EIP-1559 base-fee floor applied at the execution layer, and a validator-reward-cut burn applied *above* consensus by an application contract. (Section 5.)
 5. **A set of deliberate EIP deviations** from Ethereum parity that follow from Aere being a QBFT chain with no beacon layer and no blob data-availability market. (Section 6.)
@@ -290,7 +290,7 @@ A consensus-relevant subtlety a reimplementer must know: the QBFT header ruleset
 
 The AerePQC hard fork is the single largest element of the Aere delta. It activated on mainnet chain 2800 at **block 9,189,161** (2026-07-12), configured as a Besu `futureEips` milestone with activation timestamp `futureEipsTime = 1783820272`. It is a coordinated, client-only, flag-day activation with **no re-genesis and no state migration**. It added three things, all at the execution layer:
 
-1. Five native post-quantum verification precompiles at the address band `0x0AE1..0x0AE5`.
+1. Five native post-quantum precompiles at the address band `0x0AE1..0x0AE5`: four signature verifiers (Falcon-512, Falcon-1024, ML-DSA-44, SLH-DSA-SHA2-128s) and the SHAKE256 hash (corrected 2026-10-28: this called all five verification precompiles).
 2. The native EIP-2935 historical-block-hash write path.
 3. The EIP-7939 CLZ opcode.
 
