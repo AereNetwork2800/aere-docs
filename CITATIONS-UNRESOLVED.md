@@ -13,7 +13,7 @@ Paths that DO resolve are written relative to a side-by-side checkout of the Aer
 repositories, so they begin with a repository name, for example
 `aere-contracts/contracts/pqc/AereCryptoRegistry.sol`.
 
-Unresolvable distinct paths in this repository: **251**.
+Unresolvable distinct paths in this repository: **249** (251 when measured on 2026-10-12; on 2026-10-28 `AERE-CROSS-CLIENT-DETERMINISM.md` stopped citing an internal runbook by its path, under two forms, so their entries were removed).
 
 - `06-mev-interop.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
 - `07-compliance.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
@@ -74,7 +74,6 @@ Unresolvable distinct paths in this repository: **251**.
 - `aerenew/docs/aerecore/AERECORE_PLAN.md`  cited in: aere-docs/REPRODUCE.md
 - `aerenew/docs/AUDIT-FINDING-THRESHOLD-DUPLICATE-KEYS-2026-07-15.md`  cited in: aere-docs/AERE-POST-QUANTUM-GOVERNANCE.md
 - `aerenew/docs/BASEFEE-FLOOR-FORK-RUNBOOK-2026-07-17.md`  cited in: aere-docs/AERE-PROTOCOL-SPECIFICATION.md
-- `aerenew/docs/DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md`  cited in: aere-docs/AERE-CROSS-CLIENT-DETERMINISM.md
 - `aerenew/docs/GOVERNANCE.md`  cited in: aere-docs/AERE-POST-QUANTUM-GOVERNANCE.md
 - `aerenew/docs/NETHERMIND-2ND-CLIENT-LIVE-2026-07-17.md`  cited in: aere-docs/AERE-CROSS-CLIENT-DETERMINISM.md
 - `aerenew/docs/PQ-STARK-VERIFIER-ACTIVATION-2026-07-18.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
@@ -160,7 +159,6 @@ Unresolvable distinct paths in this repository: **251**.
 - `crates/primitives/src/lib.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
 - `crates/prover/src/recursion.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
 - `crates/recursion/executor/src/public_values.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
-- `DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md`  cited in: aere-docs/AERE-CROSS-CLIENT-DETERMINISM.md
 - `deployments/compute-market-e2e.json`  cited in: aere-docs/AERE-COMPUTE-MARKET-V3.md
 - `docs/AERE-EIP-COMPATIBILITY-MATRIX.md`  cited in: aere-docs/AERE-DEPLOY-RUNBOOK-SUMMARY.md, aere-docs/AERE-ENTROPY-BEACON-FIX.md
 - `docs/AERE-PQ-AGGREGATE.md`  cited in: aere-docs/AERE-NEW-CONTRACTS-DEPLOY-RUNBOOK.md

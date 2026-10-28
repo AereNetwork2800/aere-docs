@@ -1,6 +1,6 @@
 # Aere Network Cross-Client Determinism
 
-> **Note added 2026-09-24 (consensus).** Where this document says that consensus is classical secp256k1 ECDSA and not post-quantum, read it as the per-block finality statement it was until block 24,300,000 (AIP-22 stage 4, 2026-10-25). Since that block every validator attributes a consensus vote only through its verified post-quantum seal, and a block is post-quantum final once the next anchor, at most 32 blocks later, carries the certificate that covers it; headers still carry classical ECDSA commit seals until AIP-22 stage 5 (this sentence corrected on 2026-10-25). It no longer describes all of consensus on chain 2800: since 2026-08-14 every anchor block must carry a certificate of validator post-quantum seals under its hash (Falcon-512, with SLH-DSA as well since 2026-09-04), and since 2026-09-05 the nine AERE-client validators (nine of the ten) refuse any QBFT consensus message without a valid Falcon-512 seal of its author, while the tenth, the second client, enforced that seal only on commit messages until block 24,300,000 and attributes every consensus message only through it since (this clause corrected on 2026-10-12 and 2026-10-25). (Note applied to this document on 2026-10-28.)
+> **Note added 2026-09-24 (consensus).** Where this document says that consensus is classical secp256k1 ECDSA and not post-quantum, read it as the per-block finality statement it was until block 24,300,000 (AIP-22 stage 4, 2026-10-25). Since that block every validator attributes a consensus vote only through its verified post-quantum seal, and a block is post-quantum final once the next anchor, at most 32 blocks later, carries the certificate that covers it; headers still carry classical ECDSA commit seals until AIP-22 stage 5 (this sentence corrected on 2026-10-25). It no longer describes all of consensus on chain 2800: since 2026-08-14 every anchor block must carry a certificate of validator post-quantum seals under its hash (Falcon-512, with SLH-DSA as well since 2026-09-04), and since 2026-09-05 (block 17,250,000) the nine AERE-client validators (nine of the ten) refuse a commit message without a valid Falcon-512 seal of its author, and since 2026-09-08 (block 17,700,000) any QBFT consensus message without one, while the tenth, the second client, enforced that seal only on commit messages until block 24,300,000 and attributes every consensus message only through it since (this clause corrected on 2026-10-12, 2026-10-25 and 2026-10-28; until 2026-10-28 it dated the refusal of every message type to 2026-09-05, the date of the commit layer alone). (Note applied to this document on 2026-10-28.)
 
 > **Note added 2026-08-19.** Statements in this document that consensus on chain 2800 is (or remains) classical secp256k1 ECDSA QBFT were written before the post-quantum header anchor went live, and remain true for block-by-block finality. Since block 13,014,000 anchor blocks (every 32nd block, on every one since block 13,889,296) also carry, under the block hash, a certificate of validator Falcon-512 seals, and since 2026-08-14 a node rejects an anchor block with fewer than three valid seals (f+1 of nine; eight or nine are carried in practice). That is a post-quantum checkpoint about every 16 seconds, not a per-block quorum: the claim published on 2026-08-15 that from block 14,050,000 no block finalizes without a post-quantum quorum was wrong (the per-block rule armed at that height is retired in the shipped code in favour of the anchor rules) and was withdrawn on 2026-08-19. Details: https://aere.network/quantum.html and the aere-node repository, anchor/README.md.
 
@@ -16,7 +16,7 @@ the engineering spec 5.5 is authoritative and this document is wrong.
 Evidence cited here lives in `aerenew/nethermind-pqc/` (the second-client work and its
 proof logs), `aerenew/conformance/` (the executable conformance vector suite),
 `aerenew/docs/NETHERMIND-2ND-CLIENT-LIVE-2026-07-17.md`,
-`aerenew/docs/DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md`, and
+an internal second-client runbook that is not published (its acceptance criteria are restated where they are used below), and
 `aerenew/docs/AERE-ENGINEERING-SECURITY-SPEC.md`.
 
 ---
@@ -158,7 +158,7 @@ reference client's state root at the same height.
 the AerePQC precompile fork (block 9,189,161) and at current head completes when the
 permanent follower crosses that height.
 [MEASURE: state-root identity at the fork boundary 9,189,160 and 9,189,161 and at current
-head, per `DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md` A.6, is verified once the follower is at
+head, per the acceptance criterion restated in 2.c, is verified once the follower is at
 head. A mismatch at or across the boundary would indicate a wrong precompile gate.]
 
 ### 2.c Live follower cross-check
@@ -177,15 +177,17 @@ hash and state root are compared to `rpc.aere.network`.
   (a dedicated host, not publicly reachable, run as a durable service). Parity table of hash and
   state root MATCH at 1 / 100 / 1,000 / 10,000 / 11,133 / 11,136; zero invalid-seal rejects
   in range.
-- The first live-devp2p run (recorded in the memory note `client_diversity_2026-07-13` and
+- The first live-devp2p run (recorded internally on 2026-07-13 and in
   the live doc) full-executed genesis to block 182,777 and matched hash and state root at
   1 / 100 / 1,000 / 10,000 / 100,000 / 111,130 / 182,777, with zero divergence in range.
 
-**Honest boundary.** The follower is a listen-only cross-check, not a validator. As of the
+**Honest boundary.** When this was recorded the follower was a listen-only cross-check, not a
+validator (since 2026-09-11 the second client runs the tenth validator and proposes and seals
+blocks; corrected 2026-10-28: this sentence was in the present tense). As of the
 recorded state it is syncing toward head (honest ETA roughly 18 hours from the recorded
 start; DB projected near 48 GB at head).
 [VERIFY: "at head, tracking within a few blocks of `rpc.aere.network`, zero divergence over a
-sustained soak" per runbook A.6/A.7 is the completion criterion and is pending the follower
+sustained soak" is the completion criterion of the internal runbook and was pending the follower
 reaching and holding head.]
 
 ### 2.d Generated edge-case corpus
@@ -476,7 +478,7 @@ raw live node at a spread of heights:
 
 [MEASURE: the live follower cross-check at head requires the follower to be fully synced (honest
 ETA roughly 18 hours) and peered to a live node; assert per-height hash and state-root MATCH and
-zero divergence over a sustained soak per `DECENTRALIZATION-2ND-CLIENT-RUNBOOK.md` A.6 and A.7.]
+zero divergence over a sustained soak, the acceptance criterion of the internal runbook.]
 
 ---
 
@@ -486,8 +488,11 @@ Two independent implementations, in different languages, compute the same chain-
 identical block hashes, identical state roots, matching seal decisions, and byte-for-byte
 identical post-quantum precompile outputs, with a tampered seal provably rejected. That is
 proven as a validation cross-check. It is not yet a continuously-armed automated live
-divergence gate, and Nethermind is not yet a live producing validator; those are the remaining
-operational and founder-gated steps. The claim this document supports is precise and defensible:
+divergence gate; that is the remaining operational step. Until 2026-09-11 Nethermind was not a
+live producing validator either; since then it is the tenth validator and proposes and seals
+blocks, while nine of the ten validators still run Besu (corrected 2026-10-28: this paragraph
+said that Nethermind is not yet a live producing validator, and called the remaining steps
+founder-gated). The claim this document supports is precise and defensible:
 Aere's client-diversity assurance is a demonstrated, reproducible cross-check on state
 computation, not a marketing line, and its boundaries are stated in the same words as the
 engineering spec it is consistent with.
