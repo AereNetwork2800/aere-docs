@@ -14,7 +14,7 @@ which half is a gated network operation.
 
 Scope boundary, stated once and never crossed in this document: moving an account
 (or a network operator) from a classical ECDSA key to a post-quantum key changes
-who can authorize. It does NOT make Aere consensus post-quantum. Mainnet chain 2800 sealed block headers with classical secp256k1 QBFT commit seals until block 25,080,000; since then (AIP-22 stage 5) headers no longer carry ECDSA commit seals and each carries the Falcon-512 seal of its proposer, while a commit still carries the ECDSA commit seal of its validator as an additional check, and the on-chain ZK verifiers
+who can authorize. It does NOT make Aere consensus post-quantum. Mainnet chain 2800 sealed block headers with classical secp256k1 QBFT commit seals until block 25,080,000; since then (AIP-22 stage 5) headers no longer carry ECDSA commit seals and each carries the Falcon-512 seal of its proposer, and since block 31,992,200, under AIP-22 stage E, no consensus message, a commit included, carries an ECDSA signature, and the on-chain ZK verifiers
 (BN254 Groth16) are classical. Validator-key rotation to a post-quantum scheme is
 therefore coupled to the separate, gated consensus-PQC activation, not implied by
 anything here.
