@@ -13,7 +13,7 @@ Paths that DO resolve are written relative to a side-by-side checkout of the Aer
 repositories, so they begin with a repository name, for example
 `aere-contracts/contracts/pqc/AereCryptoRegistry.sol`.
 
-Unresolvable distinct paths in this repository: **249** (251 when measured on 2026-10-12; on 2026-10-28 `AERE-CROSS-CLIENT-DETERMINISM.md` stopped citing an internal runbook by its path, under two forms, so their entries were removed).
+Unresolvable distinct paths in this repository: **247** (251 when measured on 2026-10-12; on 2026-10-28 `AERE-CROSS-CLIENT-DETERMINISM.md` stopped citing an internal runbook by its path, under two forms, so their entries were removed; on 2026-12-24 `bootnodes.txt` and `foundry.toml` were removed: files of those names are now published as `aere-node/testnet/bootnodes.txt` and `aere-contracts/foundry.toml`).
 
 - `06-mev-interop.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
 - `07-compliance.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
@@ -130,7 +130,6 @@ Unresolvable distinct paths in this repository: **249** (251 when measured on 20
 - `batch-prover-recovered/bin/aere-prover/Cargo.toml`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
 - `besu-image-digest.json`  cited in: aere-docs/AERE-REPRODUCIBLE-BUILDS.md
 - `blockstm-adapter.mjs`  cited in: aere-docs/AERE-SHADOW-PRODUCER.md
-- `bootnodes.txt`  cited in: aere-docs/VERIFY-POLICY.md
 - `chips/alu_base.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
 - `chips/alu_ext.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
 - `chips/prefix_sum_checks.rs`  cited in: aere-docs/AERE-STARK-SP1-RECURSION-AIR-PORT-SPEC.md
@@ -175,7 +174,6 @@ Unresolvable distinct paths in this repository: **249** (251 when measured on 20
 - `falcon512.txt`  cited in: aere-docs/AERE-NIST-VALIDATION-STATUS.md
 - `FAULT-TOLERANCE-CHARACTERIZATION-2026-07-14.md`  cited in: aere-docs/AERE-ENGINEERING-SECURITY-SPEC.md
 - `folder.rs`  cited in: aere-docs/AERE-STARK-AIR-QUOTIENT-SUMMARY.md, aere-docs/AERE-STARK-VERIFIER-PORT-SPEC.md
-- `foundry.toml`  cited in: aere-docs/REPRODUCE.md
 - `FRONTIER-PROGRAM-2026-07-12.md`  cited in: aere-docs/AERE-STARK-DOC-CAVEAT-SWEEP.md
 - `genesis-subsecond.json`  cited in: aere-docs/AERE-BENCHMARK-REPORT.md
 - `GITHUB_DEPLOYMENT_CHECKLIST.md`  cited in: aere-docs/AERE-REPRODUCIBLE-BUILDS.md
