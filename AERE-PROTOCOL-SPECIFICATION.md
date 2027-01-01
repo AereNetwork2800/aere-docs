@@ -1,5 +1,7 @@
 # Aere Network Protocol Specification
 
+> **Note added 2027-01-01.** This document said that chain 2800 does not burn the base fee, or left the question open. It does: the protocol destroys the EIP-1559 base fee of every transaction, and the validator that builds the block receives the priority fee alone. `londonBlock` is 0, so this has held since the genesis block. Measured on 28 blocks from every period of the chain: the sum of all balances a block changes falls by exactly `gasUsed` x `baseFeePerGas`. From block 0 through block 33,000,000 that came to 3.781683 AERE. The burn made by the splitter contract is separate and applies to priority fees. See https://aere.network/docs/build/fees.
+
 > **Note added 2026-11-03 (to the note of 2026-09-24 below).** Its sentence on vote attribution since block 24,300,000 had one exception until 2026-10-31 12:27Z: on one path of the second client (the Nethermind-derived one) the author of a proposal was taken at the height named in its payload, so for a payload height below 24,300,000 it was the signer of the ECDSA envelope. Since 2026-10-31 12:27Z that client refuses at decoding a proposal whose block number differs from its payload height. See the correction of 2026-11-01 to rule 3 in section 4 of AIP-22 (aere-research). The note below is kept as it was written.
 
 > **Note added 2026-09-24.** Validator-set figures in this document (N=7 with f=2 and a commit quorum of 5 of 7, or N=9 with a quorum of 6) describe the set on the date they were written. Since 2026-09-11 chain 2800 has ten validators (f=3, commit quorum 7 of 10), all still operated by the Foundation, one of them running the second, Nethermind-derived client. Since 2026-09-04 the anchor certificate is scheme-tagged and carries Falcon-512 seals, with SLH-DSA-SHA2-128s seals as well at every anchor until block 20,746,736 and at every 128th block since; from block 17,225,968 (2026-09-05) to block 20,746,736 there was one anchor every 128 blocks with at least six valid seals for each scheme, and since then (AIP-22 stages 1 and 2, updated 2026-09-30) a Falcon-512 certificate is required every 32 blocks and SLH-DSA seals every 128, with at least seven valid seals for each scheme, as many as the quorum of the ten validators (below block 24,148,752 the seals proved those validators signed the block, not that it was decided, per the AIP-22 erratum of 2026-10-01, and from that block a certificate that carries the quorum of one round proves the decision; this clause corrected on 2026-10-25), from block 20,715,632; since block 20,836,228 the validators are named in consensus by post-quantum ids. The live set and its quorum are at https://aere.network/docs/network/consensus.
@@ -546,7 +548,7 @@ A `0x00..01` from a verify precompile establishes only that the signature is val
 
 ## 5. Fee and burn mechanics
 
-Aere makes two distinct, deliberately separated changes in the fee area. One is a protocol-layer base-fee floor. The other is an application-layer burn. **They must not be conflated, and neither is a consensus base-fee burn.**
+Aere makes two distinct, deliberately separated changes in the fee area. One is a protocol-layer base-fee floor. The other is an application-layer burn. **They must not be conflated.** Neither changes what the protocol does with the base fee: it destroys it, as on Ethereum (corrected 2027-01-01).
 
 ### 5.1 The 1-Gwei EIP-1559 base-fee floor (protocol layer)
 
@@ -571,7 +573,7 @@ private Wei applyAereBaseFeeFloor(final long blockNumber, final Wei fee) {
 
 with `AERE_BASEFEE_FLOOR_FORK_BLOCK = 10141734` and `AERE_BASEFEE_FLOOR_VALUE = 1000000000` (1 Gwei), applied at the three exits of `computeBaseFee(blockNumber, parentBaseFee, parentGasUsed, targetGasUsed)`. Equivalently, `baseFee(B) = max(baseFee_1559(parent), 10^9)` for `number(B) >= 10,141,734` and the unmodified `baseFee_1559(parent)` otherwise. The two driving values are client system properties whose defaults are dormant (`forkBlock = Long.MAX_VALUE`, so the floor is never active), which is why the pre-fork build is byte-identical to stock and every historical block below 10,141,734 still validates with its original sub-Gwei base fee. (Source: runbook `aerenew/basefee-floor-dryrun/basefee-floor.diff`, §2 of the runbook.)
 
-[VERIFY (narrowed by measurement 2026-07-19): EIP-1559 base-fee *disposal* on chain 2800. **Ruled out: the base fee is not credited to the coinbase.** Measured on block 10,141,734+ era block 10,487,561 (1 transaction, `gasUsed` 22,474, `effectiveGasPrice` 1 Gwei == `baseFeePerGas`, so the priority tip was zero): the coinbase balance delta across that block was **exactly 0 wei**, whereas crediting the base fee would have moved 22,474,000,000,000 wei. Because the tip happened to be zero, this measurement cannot by itself separate "protocol-burned" from "routed elsewhere" -- both predict a zero coinbase delta. Completing the distinction needs a block containing a transaction with a nonzero priority tip and unpruned state; the chain is currently quiet (no logs in the last 5,000 blocks) and the one historical tipped transaction found, `0xb659...9ec1` at block 9,200,542 (tip 0.1 Gwei), sits below the public RPC's state-pruning horizon so its balances cannot be read. The documented Aere "burn" remains the separate validator-reward cut of Section 5.2 either way.]
+[CLOSED 2027-01-01: destroyed by the protocol; the note at the top of this document has the measurement. The record of 2026-07-19 follows. EIP-1559 base-fee *disposal* on chain 2800. **Ruled out: the base fee is not credited to the coinbase.** Measured on block 10,141,734+ era block 10,487,561 (1 transaction, `gasUsed` 22,474, `effectiveGasPrice` 1 Gwei == `baseFeePerGas`, so the priority tip was zero): the coinbase balance delta across that block was **exactly 0 wei**, whereas crediting the base fee would have moved 22,474,000,000,000 wei. Because the tip happened to be zero, this measurement cannot by itself separate "protocol-burned" from "routed elsewhere" -- both predict a zero coinbase delta. Completing the distinction needs a block containing a transaction with a nonzero priority tip and unpruned state; the chain is currently quiet (no logs in the last 5,000 blocks) and the one historical tipped transaction found, `0xb659...9ec1` at block 9,200,542 (tip 0.1 Gwei), sits below the public RPC's state-pruning horizon so its balances cannot be read. The documented Aere "burn" remains the separate validator-reward cut of Section 5.2 either way.]
 
 ### 5.2 The validator-reward-cut burn (application layer)
 
@@ -603,7 +605,7 @@ Rules a reimplementer must honor:
 
 **Burn vault: `AereFeeBurnVault`.** No withdraw function and no admin escape hatch; value routed here is unrecoverable by construction.
 
-**Why this is not a base-fee burn (design record).** Routing the burn through the coinbase layer rather than enshrining it in consensus keeps the burn out of the consensus-critical path (a burn-rate change cannot halt or fork the chain, whereas changing a consensus base-fee rule would be a hard fork), and it lets the *destinations* be made immutable at the contract layer while the *rate* stays a bounded, governable dial. What is sealed is not the rate but the endpoints. This document must not describe the Aere burn as a base-fee burn; it is a validator-reward-cut burn, rate-adjustable within a 50% ceiling, into immutable destinations.
+**Why the contract burn is not part of the base fee (design record).** Routing the burn through the coinbase layer rather than enshrining it in consensus keeps the burn out of the consensus-critical path (a burn-rate change cannot halt or fork the chain, whereas changing a consensus base-fee rule would be a hard fork), and it lets the *destinations* be made immutable at the contract layer while the *rate* stays a bounded, governable dial. What is sealed is not the rate but the endpoints. The contract burn must not be described as the base-fee burn, which the protocol performs separately; it is a validator-reward-cut burn, rate-adjustable within a 50% ceiling, into immutable destinations.
 
 ---
 
@@ -637,7 +639,7 @@ Status vocabulary: **Supported** (matches Ethereum), **Partial** (present but ma
 
 **Deviations recap (the seven that matter):**
 
-1. **Base-fee floor plus a validator-reward burn, not a consensus base-fee burn** (Sections 5.1, 5.2).
+1. **A base-fee floor, and a second burn made by a contract** (Sections 5.1, 5.2).
 2. **EIP-4844 blobs present, EIP-7516 BLOBBASEFEE returns 0** (no blob market).
 3. **EIP-4788 parent beacon block root returns `0x0`** (no beacon layer).
 4. **EIP-3074 not implemented, superseded by EIP-7702**.
@@ -824,7 +826,7 @@ Every flag still open, published as a **NOT MEASURED** disclosure. None of these
 5. **[Section 4.2] The low-level `sm` byte order** the native `0x0AE1`/`0x0AE2` parser expects, against the gold-binary precompile source or the conformance vectors (this spec uses the order `AerePQCAttestation._buildInput` builds).
 6. **[Section 4.5] Any `outLen` upper bound** enforced by the live `0x0AE5` SHAKE256 precompile.
 7. **[Section 4.7] EIP-7939 CLZ activation height** (AerePQC milestone block 9,189,161 versus Osaka block 2,106,597). The opcode itself is confirmed live at head by measurement; only the boundary height remains unprobed (state pruned).
-8. **[Section 5.1] EIP-1559 base-fee disposal** on chain 2800 (protocol-burned versus credited), stated precisely and kept distinct from the Section 5.2 burn.
+8. **[Section 5.1] EIP-1559 base-fee disposal** on chain 2800. Closed 2027-01-01: destroyed by the protocol; distinct from the Section 5.2 burn.
 9. **[Section 6] EOF off under `futureEips`.** Confirm the AerePQC milestone does not enable the EOF opcode set or EIP-3540/3670 container validation, since it rides Besu's `futureEips` key (EOF's usual staging ground).
 10. **[Section 6] Validator-lifecycle request contracts (6110/7002/7251/7685)** populated on mainnet and whether headers carry a requests hash (status and no-beacon-consumer caveat hold regardless).
 11. **[Section 9.1] The concrete EIP-2124 / EIP-6122 `FORK_HASH`** for chain 2800, which requires the canonical genesis-v2 block hash as the CRC32 seed. The ordered activation inputs (`1780189051` / `1780220351` / `1783820272`) are confirmed; the genesis block hash seed is not reproduced in this document.

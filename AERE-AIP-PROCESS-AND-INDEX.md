@@ -1,5 +1,7 @@
 # spec-25: The Aere Improvement Proposal (AIP) Process and Index
 
+> **Note added 2027-01-01.** This document said that chain 2800 does not burn the base fee, or left the question open. It does: the protocol destroys the EIP-1559 base fee of every transaction, and the validator that builds the block receives the priority fee alone. `londonBlock` is 0, so this has held since the genesis block. Measured on 28 blocks from every period of the chain: the sum of all balances a block changes falls by exactly `gasUsed` x `baseFeePerGas`. From block 0 through block 33,000,000 that came to 3.781683 AERE. The burn made by the splitter contract is separate and applies to priority fees. See https://aere.network/docs/build/fees.
+
 > **Note added 2026-09-24.** Validator-set figures in this document (N=7 with f=2 and a commit quorum of 5 of 7, or N=9 with a quorum of 6) describe the set on the date they were written. Since 2026-09-11 chain 2800 has ten validators (f=3, commit quorum 7 of 10), all still operated by the Foundation, one of them running the second, Nethermind-derived client. Since 2026-09-04 the anchor certificate is scheme-tagged and carries Falcon-512 seals, with SLH-DSA-SHA2-128s seals as well at every anchor until block 20,746,736 and at every 128th block since; from block 17,225,968 (2026-09-05) to block 20,746,736 there was one anchor every 128 blocks with at least six valid seals for each scheme, and since then (AIP-22 stages 1 and 2, updated 2026-09-30) a Falcon-512 certificate is required every 32 blocks and SLH-DSA seals every 128, with at least seven valid seals for each scheme, as many as the quorum of the ten validators (below block 24,148,752 the seals proved those validators signed the block, not that it was decided, per the AIP-22 erratum of 2026-10-01, and from that block a certificate that carries the quorum of one round proves the decision; this clause corrected on 2026-10-25), from block 20,715,632; since block 20,836,228 the validators are named in consensus by post-quantum ids. The live set and its quorum are at https://aere.network/docs/network/consensus.
 
 > **Note added 2026-10-30.** Below block 24,148,752 the seals of a certificate proved that those validators signed the block, not that it was decided (AIP-22 erratum of 2026-10-01); from that block a certificate that carries the quorum of one round proves the decision. AIP-22 stages 4 and 5 are active on chain 2800 since blocks 24,300,000 and 25,080,000.
@@ -179,9 +181,10 @@ Review), AIP-22 stage 6 (the equivocation evidence, proven on testnet 28001 only
   9,189,161. `0x0AE6` and `0x0AE7` are **testnet-only** (confirmed 2026-07-20 by a
   gas-differential probe against a no-code control). `0x0AE8` is not activated
   anywhere.
-- The Aere burn is a cut of the **validator coinbase reward**, not a base-fee
-  burn. Coinbase revenue is zero and lifetime burn is 0.1374 AERE, so **AERE is
-  not deflationary today** (AIP-2 outcome record). The separate 1 Gwei base-fee
+- Two things remove AERE. The protocol destroys the base fee of every transaction,
+  and a contract can burn a share of the priority fees a validator sends to it
+  (corrected 2027-01-01: this named only the second). Both amounts are a few AERE against a
+  supply of 2.8 billion, so **AERE is not described as deflationary** (AIP-2 outcome record). The separate 1 Gwei base-fee
   **floor** (AIP-17) sets a minimum price and removes no supply.
 - The block period is a 500 ms **target**; the **measured** mean interval was
   516.4 ms when the AIP-3 outcome record was written; it grew with the set, and the
@@ -201,7 +204,7 @@ load-bearing design decisions. All now have a numbered record.
 | 4.4 Post-quantum signatures: Falcon and ML-DSA together | AIP-13 (mechanism in AIP-4, AIP-7) |
 | 4.5 Account abstraction: ERC-4337 with EIP-7702 bridge | AIP-14 (stack in AIP-6) |
 | 4.6 Virtual machine: extend the EVM, not a new VM | AIP-12 |
-| 4.7 The burn: validator-reward cut, not a base-fee burn | AIP-2 |
+| 4.7 The contract burn: a cut of the validator reward | AIP-2 |
 | PQC precompile activation | AIP-7 |
 | Base-fee floor | AIP-17 |
 | EIP-2935 activation deviation | AIP-18 |
